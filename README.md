@@ -1,4 +1,43 @@
-# WALDLÄUFER 🌲 – spielerisches Lesetraining bei LRS
+# Waldläufer 🌲 — a reading game that feels like an adventure
+
+Waldläufer is a touch-first 3D learning game for children with dyslexia. Reading
+practice is embedded in the play itself: children build spells from syllables,
+recognize high-frequency words under time pressure, and turn written instructions
+into actions inside the world. Mistakes never cost points or progress; they trigger
+graduated, audio-supported scaffolding instead.
+
+I designed and built the product, game world, learning mechanics, adaptive practice
+engine, parent/therapist reporting, audio experience, and deployment. It is a
+working prototype designed for iPad Safari, with learning data stored locally on
+the device rather than in an account or remote backend.
+
+**[Play the live prototype](https://waldlaeufer.oratio.co)**
+
+<p align="center">
+  <img src="docs/screenshots/start-screen.jpg" width="32%" alt="Waldläufer start screen" />
+  <img src="docs/screenshots/story-boss.jpg" width="32%" alt="Encounter with a forest guardian" />
+  <img src="docs/screenshots/syllable-challenge.jpg" width="32%" alt="Syllable synthesis challenge" />
+</p>
+
+## Product principles
+
+- **Practice without the feel of drills.** Decoding, automatic word recognition,
+  and reading comprehension become distinct game mechanics.
+- **Difficulty through reduced support, not harder words.** A Leitner-style engine
+  gradually removes syllable and audio prompts as mastery increases.
+- **Supportive failure.** An incorrect answer first adds spoken guidance, then a
+  visual cue. It never removes rewards or blocks progress.
+- **Audio first.** Child-facing instructions are spoken so that reading is required
+  only where it is the learning objective.
+- **Private by default.** Profiles, practice history, and progress remain on the
+  device; parents can export and import a save file when needed.
+
+The prototype applies evidence-informed learning principles, but it is not presented
+as a clinically validated therapy or medical product.
+
+---
+
+## Deutsch: spielerisches Lesetraining bei LRS
 
 Ein Lernspiel für Kinder mit LRS (Lese-Rechtschreib-Störung) — es sieht aus
 wie ein Abenteuerspiel, aber jede Mechanik ist eine verkleidete Leseübung.
@@ -7,12 +46,6 @@ verzaubert worden, sechs Wächter des Waldes warten auf Erlösung, und der
 Weg dorthin führt durch Silben, Wörter und Sätze.
 
 **Live spielen:** https://waldlaeufer.oratio.co
-
-<p align="center">
-  <img src="docs/screenshots/start-screen.jpg" width="32%" alt="Startbildschirm" />
-  <img src="docs/screenshots/story-boss.jpg" width="32%" alt="Begegnung mit einem Wächter" />
-  <img src="docs/screenshots/syllable-challenge.jpg" width="32%" alt="Silbensynthese-Herausforderung" />
-</p>
 
 ## Worum es geht
 
