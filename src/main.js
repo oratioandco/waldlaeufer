@@ -96,6 +96,7 @@ if (import.meta.env.DEV) {
       ]);
       G.sandbox = true;
       tts.stopSpeech(); clearAnims();
+      mob.removeKingSilhouette(); /* Intro-König bliebe sonst stehen */
       if (mob.M.group) mob.despawnMobVisual();
       cards.clearCards();
       G.mob = null; G.word = null; G.mode = null; G.busy = false; G.state = 'idle';
@@ -127,6 +128,36 @@ if (import.meta.env.DEV) {
       spawnMob({ pos, dir: fwd }, true);
       return 'boss ' + floor;
     },
+    /* Prototyp A: verwunschenes Tier/Wächter in der Sandbox.
+       __dbg.cursed('horse') | __dbg.cursed('boss'); __dbg.hit(0.25) zieht 25 % HP ab,
+       __dbg.free() befreit */
+    async cursed(which = 'horse') {
+      await this._sandbox([0, 3.7, 12], [0, 1.6, -2]);
+      G.floor = 1;
+      const { spawnMob } = await import('./creatures/mob.js');
+      const { ANIMALS } = await import('./creatures/data.js');
+      const { loadModelOnce } = await import('./creatures/models.js');
+      const isBoss = which === 'boss';
+      if (!isBoss) {
+        const a = ANIMALS.find(x => x.key === which); await loadModelOnce(a.key, a.url, { toon: a.toon });
+        const orig = Math.random; Math.random = () => ANIMALS.indexOf(a) / ANIMALS.length + .001;
+        try { this._spawn(spawnMob, false); } finally { Math.random = orig; }
+      } else {
+        await loadModelOnce('g_wolf', '/assets/models/animals/Wolf.glb', { toon: true });
+        this._spawn(spawnMob, true);
+      }
+      return 'cursed ' + which;
+    },
+    _spawn(spawnMob, boss) {
+      const fwd = rigFocus.clone().sub(rigPos).setY(0).normalize();
+      const pos = rigPos.clone().addScaledVector(fwd, 9); pos.y = 0;
+      this._st = { pos, dir: fwd, type: boss ? 'BOSS' : 'MOB', objs: {} };
+      spawnMob(this._st, boss);
+    },
+    hit(frac = .25) { if (G.mob) G.mob.hp = Math.max(1, G.mob.hp - G.mob.max * frac); return G.mob && G.mob.hp; },
+    async free() { const mob = await import('./creatures/mob.js'); mob.freeMobVisual(); setTimeout(() => mob.releaseFreedAnimal(), 2600); return 'free'; },
+    /* echte Wort-Aufgabe gegen den aktuellen Gegner (Karten-Overlay prüfen) */
+    async word() { G.sandbox = false; G.stations = [this._st]; G.stIdx = 0; const sp = await import('./challenges/spell.js'); sp.startWordChallenge('spell'); return 'word'; },
     /* Schatten-Hieb isoliert testen (Manga-Einschlag): __dbg.strike() */
     async strike() {
       G.hearts = 5;
@@ -313,6 +344,9 @@ function beginCurrentFloor() {
 }
 
 function startGame(toCamp) {
+  /* Doppel-Tap auf Start (pointerdown) startete das Spiel zweimal →
+     zwei Intro-Könige, einer blieb für immer stehen */
+  if (gameStarted) return;
   ac();
   gameStarted = true;
   playLevelMusic(G.floor);

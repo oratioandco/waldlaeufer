@@ -132,9 +132,15 @@ Dev-Server mit `--host` starten → Live-Test auf dem iPad im selben WLAN.
   `src/challenges/reward.js` (Juwel steigt auf → Strahlen + Klang →
   Flug zum HUD-Zähler → Zähler tickt hörbar hoch). Kein direktes
   `G.gems += n` an Spielstellen.
-- Gegner sind immer Schattengeister (Shader-Blobs) – auf Tiere wird
-  nie geschossen. Das GLTF-Tier erscheint erst bei der Befreiung
-  (dem Spieler zugewandt, dann Abflug; Modell-Front ist +z).
+- Gegner sind der FLUCH, nie das Tier – auf Tiere wird nie geschossen.
+  **Prototyp A (2026-12, `src/creatures/cursed.js`):** verwunschenes Tier =
+  echtes GLTF-Modell unter Schattenhaut (Adern, violetter Rand, Augen am
+  Head-Bone); jedes Wort brennt Schatten weg (`uCurse` folgt den HP),
+  Wächter tragen Dornenrüstung (bricht bei 50 % und bei der Befreiung).
+  Dasselbe Modell wird zum befreiten Tier (dem Spieler zugewandt, dann
+  Abflug; Modell-Front ist +z). Aktiv für `CURSED_KEYS` (Pferd, Wolf);
+  alle anderen noch als Schattengeist-Blob. Modell-Instanz nie mit
+  `disposeTree` zerstören (wird wiederverwendet) → `detachCursed`.
 - Speicherstand: lokale Spieler-Profile über `src/meta/save.js`
   (localStorage, KEIN Account/Backend – Lerndaten eines Kindes bleiben
   auf dem Gerät). Gespeichert wird nach jedem Wort, jeder Station und

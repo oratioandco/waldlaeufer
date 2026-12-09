@@ -5,7 +5,8 @@
    und Farb-Materialien → werden auf den Welt-Toon-Look umgezogen. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { ANIMALS } from './data.js';
+import { ANIMALS, BOSSES } from './data.js';
+import { CURSED_KEYS } from './cursed.js';
 import { toonMat } from '../engine/materials.js';
 
 export const MODELS = {};
@@ -63,4 +64,6 @@ export function loadModelOnce(key, url, opts = {}) {
 
 export function loadModels() {
   ANIMALS.forEach(a => loadModelOnce(a.key, a.url, { toon: a.toon }));
+  /* Prototyp A: verwunschene Wächter brauchen ihr Modell schon beim Spawn */
+  BOSSES.forEach(b => { if (b.model && CURSED_KEYS[b.model.key]) loadModelOnce(b.model.key, b.model.url, { toon: true }); });
 }

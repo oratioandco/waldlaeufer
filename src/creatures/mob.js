@@ -19,6 +19,14 @@ import { MODELS, loadModelOnce, pickClip } from './models.js';
 import { sndGrowl } from '../audio/sfx.js';
 import { announce } from '../ui/feedback.js';
 import { toonMat } from '../engine/materials.js';
+import { burst } from '../engine/effects.js';
+import { CURSED_KEYS, applyCurse, removeCurse, makeWisps, buildThorns, breakThorns, disposeThorns, addCurseEyes, removeEyes } from './cursed.js';
+
+/* Größe der verwunschenen Tiere relativ zur Befreiungs-Skala */
+const CURSED_SIZE = 1.7, CURSED_BOSS_SIZE = 2.6;
+/* Dreiviertel-Ansicht: frontal schrumpft ein Vierbeiner auf Beine + Kopf
+   (Foreshortening, vgl. Boss-Silhouetten-Regel) → seitlich gedreht */
+const CURSED_YAW = .78;
 
 /* ---------- Distinkte Wächter-Silhouetten (verdorbene Schatten-Gestalten) ----------
    Jeder Boss kriegt eigene Form-Merkmale aus dunklen Toon-Meshes, an die
@@ -54,7 +62,7 @@ function bossFeatures(form, group, R, color) {
   }
 }
 
-export const M = { group: null, mat: null, shadow: null };
+export const M = { group: null, mat: null, shadow: null, cursed: null };
 
 function blobMaterial(colorHex, amp) {
   const m = new THREE.ShaderMaterial({
@@ -112,8 +120,29 @@ export function spawnMob(st, isBoss) {
   /* Wächter-Modell schon beim Boss-Spawn vorladen → Befreiung ist sofort da */
   if (isBoss && def.model) loadModelOnce(def.model.key, def.model.url, { toon: true });
 
+  /* Prototyp A: verwunschenes Tier statt Blob, wenn Modell bereit */
+  const cKey = isBoss ? (def.model && def.model.key) : animal.key;
+  const cModel = cKey && CURSED_KEYS[cKey] ? MODELS[cKey] : null;
+  const cScale = cModel ? (isBoss ? def.model.scale * CURSED_BOSS_SIZE : animal.scale * CURSED_SIZE) : 0;
+  if (cModel) {
+    const ms = cModel.scene;
+    ms.position.set(0, 0, 0); ms.rotation.set(0, CURSED_YAW, 0); ms.scale.setScalar(cScale);
+    M.group.add(ms);
+    const U = applyCurse(ms);
+    M.mat = { uniforms: U, userData: { baseAmp: 1 } };
+    let mixer = null;
+    if (cModel.clips.length) {
+      mixer = new THREE.AnimationMixer(ms);
+      mixer.clipAction(pickClip(cModel.clips, 'Idle', 'Idle_2', 'Eating')).play();
+    }
+    const bb = new THREE.Box3().setFromObject(ms);
+    const sz = bb.getSize(new THREE.Vector3());
+    M.cursed = { key: cKey, ms, mixer, U, scale: cScale, thorns: [], phase2: false, lastT: 0,
+      wisps: makeWisps(M.group, Math.max(sz.x, sz.z) * .5, sz.y, isBoss ? 30 : 20) };
+  }
   /* Schattengeist-Blob (Augen zur Kamera via lookAt unten) */
   const fb = animal.fb;
+  if (!cModel) {
   const baseR = isBoss ? (def.form === 'koenig' ? 2.7 : 2.35) : 1.9;
   M.mat = blobMaterial(isBoss ? def.dark : fb.color, isBoss ? .8 : fb.amp);
   const body = new THREE.Mesh(new THREE.SphereGeometry(baseR, 48, 36), M.mat);
@@ -131,9 +160,10 @@ export function spawnMob(st, isBoss) {
     glint.position.set(sx * baseR * .38 - sx * .08, baseR * .28 + r * .35, baseR * .86 + r * .55);
     M.group.add(glint);
   });
-  const hoverY = 2.5;
+  }
+  const hoverY = cModel ? 0 : 2.5;
 
-  if (isBoss) {
+  if (isBoss && !cModel) {
     const aura = glowSprite(def.aura, 10); aura.material.opacity = .5;
     aura.position.y = 0;
     M.group.add(aura);
@@ -150,8 +180,15 @@ export function spawnMob(st, isBoss) {
   M.group.userData.hoverY = hoverY;
   M.group.position.copy(st.pos); M.group.position.y = hoverY;
   M.group.lookAt(rigPos.x, hoverY, rigPos.z);
-  M.group.scale.setScalar(.001);
   scene.add(M.group);
+  /* Dornenrüstung bei voller Größe bauen (attach() übernimmt Weltlage),
+     erst danach für die Einblend-Anim schrumpfen */
+  if (M.cursed) {
+    if (M.cursed.mixer) M.cursed.mixer.update(.01);
+    if (isBoss) M.cursed.thorns = buildThorns(M.cursed.ms);
+    M.cursed.eyes = addCurseEyes(M.cursed.ms, isBoss ? 0xff5fa8 : 0xc79bff);
+  }
+  M.group.scale.setScalar(.001);
 
   /* Runde 2+ (nach dem erlösten König): Schatten-Echos werden zäher.
      Schwierigkeit wächst primär über Mechanik-Tempo (Blitz-Timer,
@@ -174,7 +211,18 @@ export function spawnMob(st, isBoss) {
   document.getElementById('mobBar').classList.add('on');
   if (isBoss) announce('BOSS!', 1100);
 }
+/* Verwunschenes Tier sauber lösen: Modell-Instanz wird WIEDERVERWENDET →
+   nie mit disposeTree zerstören, nur Fluch-Materialien/Dornen freigeben */
+function detachCursed(c) {
+  if (!c) return;
+  if (c.mixer) c.mixer.stopAllAction();
+  disposeThorns(c.thorns);
+  removeEyes(c.eyes || []);
+  removeCurse(c.ms);
+  if (c.ms.parent) c.ms.parent.remove(c.ms);
+}
 export function despawnMobVisual() {
+  if (M.cursed) { detachCursed(M.cursed); M.cursed = null; }
   scene.remove(M.group); disposeTree(M.group);
   if (M.shadow) { scene.remove(M.shadow); disposeTree(M.shadow); }
   M.group = null; M.shadow = null; M.mat = null;
@@ -190,7 +238,9 @@ export function freeMobVisual() {
   const shadow = M.shadow;
   const boss = G.mob && G.mob.boss ? G.mob.def : null;
   const animal = G.mob && !G.mob.boss ? G.mob.animal : null;
-  M.group = null; M.shadow = null; M.mat = null;
+  const c = M.cursed;
+  M.group = null; M.shadow = null; M.mat = null; M.cursed = null;
+  if (c) { freeCursed(c, grp, shadow, boss, animal); return; }
   let t = 0;
   addAnim({ update(dt) {
     t += dt * 4;
@@ -208,6 +258,37 @@ export function freeMobVisual() {
     grp.position.clone());
 }
 
+/* Befreiung des verwunschenen Tiers: der letzte Schatten brennt golden
+   weg, Dornen zerspringen, dann wird DASSELBE Modell zum befreiten Tier */
+function freeCursed(c, grp, shadow, boss, animal) {
+  breakThorns(c.thorns, 1);
+  removeEyes(c.eyes || []);
+  let t = 0, burstT = 0;
+  const start = c.U.uCurse.value;
+  const center = grp.position.clone().add(new THREE.Vector3(0, 1.2, 0));
+  addAnim({ update(dt) {
+    t += dt; burstT += dt;
+    if (c.mixer) c.mixer.update(dt);
+    const k = Math.min(1, t / 1.3);
+    c.U.uCurse.value = start + (-.1 - start) * easeInOut(k);
+    c.U.uTime.value += dt;
+    c.wisps.update(dt, 1 - k);
+    grp.scale.setScalar(1);
+    if (burstT > .18 && k < 1) { burstT = 0; burst(center.clone().add(new THREE.Vector3((Math.random() - .5) * 2, Math.random() * 1.4, (Math.random() - .5) * 2)), 6, [0xffd36a, 0xfff2c0, 0x8a5cff]); }
+    if (shadow) shadow.material.opacity = 1 - k;
+    if (k >= 1) {
+      c.wisps.list.forEach(w => { grp.remove(w); w.material.dispose(); });
+      removeCurse(c.ms);
+      c.ms.rotation.y = 0; /* befreit: dem Kind zugewandt */
+      if (shadow) { scene.remove(shadow); disposeTree(shadow); }
+      const a = animal || { key: c.key, scale: c.scale, grounded: true, y: 0 };
+      revealFreedAnimal(a, grp.position.clone(), { g: grp, mix: c.mixer, scale: c.scale });
+      return true;
+    }
+    return false;
+  } });
+}
+
 let releaseAnimalFn = null;
 /* Vom Kampf-Flow gerufen, wenn Belohnung + Dialog fertig sind:
    erst DANN dreht sich das Tier um und entkommt */
@@ -215,17 +296,20 @@ export function releaseFreedAnimal() {
   if (releaseAnimalFn) { releaseAnimalFn(); releaseAnimalFn = null; }
 }
 
-export function revealFreedAnimal(animal, pos) {
+export function revealFreedAnimal(animal, pos, existing = null) {
   const model = MODELS[animal.key];
   if (!model) return; /* Modell (noch) nicht geladen → nur Auflösungs-Effekt */
-  const g = new THREE.Group();
+  /* existing: verwunschenes Tier wird direkt zum befreiten (gleiche Instanz) */
+  const g = existing ? existing.g : new THREE.Group();
   const ms = model.scene; /* Instanz wird wiederverwendet – nur 1 Befreiung gleichzeitig */
-  ms.position.set(0, 0, 0); ms.rotation.set(0, 0, 0);
-  ms.scale.setScalar(animal.scale);
-  g.add(ms);
-  let mix = null, fleeAct = null;
+  if (!existing) {
+    ms.position.set(0, 0, 0); ms.rotation.set(0, 0, 0);
+    ms.scale.setScalar(animal.scale);
+    g.add(ms);
+  }
+  let mix = existing ? existing.mix : null, fleeAct = null;
   if (model.clips.length) {
-    mix = new THREE.AnimationMixer(ms);
+    if (!mix) mix = new THREE.AnimationMixer(ms);
     const idle = pickClip(model.clips, 'Idle', 'Idle_2');
     const act = mix.clipAction(idle);
     act.play();
@@ -246,9 +330,9 @@ export function revealFreedAnimal(animal, pos) {
   /* Modell-Front ist +z → yawFace richtet sie zum Spieler */
   const yawFace = Math.atan2(rigPos.x - pos.x, rigPos.z - pos.z);
   g.position.copy(pos);
-  g.rotation.y = yawFace;
-  g.scale.setScalar(.001);
-  scene.add(g);
+  g.rotation.set(0, yawFace, 0);
+  g.scale.setScalar(existing ? 1 : .001);
+  if (!existing) scene.add(g);
   let released = false;
   releaseAnimalFn = () => { released = true; };
   let phase = 0, pt = 0, total = 0;
@@ -256,7 +340,7 @@ export function revealFreedAnimal(animal, pos) {
     pt += dt; total += dt;
     if (mix) mix.update(dt);
     if (phase === 0) { /* erscheinen, dem Spieler zugewandt */
-      g.scale.setScalar(easeOut(Math.min(1, pt / .4)));
+      if (!existing) g.scale.setScalar(easeOut(Math.min(1, pt / .4)));
       if (pt >= .4) { phase = 1; pt = 0; }
     } else if (phase === 1) { /* verweilen & anschauen, bis Sprache fertig */
       if (!grounded) g.position.y = baseY + Math.sin(total * 3) * .15;
@@ -267,7 +351,7 @@ export function revealFreedAnimal(animal, pos) {
     } else { /* entkommen */
       g.position.addScaledVector(dir, dt * (grounded ? 7 : 4));
       if (!grounded) g.position.y += dt * 5;
-      if (pt >= 2) { mix && mix.stopAllAction(); g.remove(ms); scene.remove(g); return true; }
+      if (pt >= 2) { mix && mix.stopAllAction(); g.remove(ms); scene.remove(g); if (existing) disposeTree(g); return true; }
     }
     return false;
   } });
@@ -330,6 +414,19 @@ export function removeKingSilhouette() {
 
 export function updateMob(time) {
   if (M.mat) M.mat.uniforms.uTime.value = time;
+  const c = M.cursed;
+  if (c && M.group && G.mob) {
+    const dt = c.lastT ? Math.min(.1, time - c.lastT) : 0; c.lastT = time;
+    if (c.mixer) c.mixer.update(dt);
+    /* Fluch folgt dem Fortschritt: jedes Wort brennt sichtbar Schatten weg;
+       ein Rest bleibt bis zur Befreiung */
+    const ratio = Math.max(0, G.mob.hp / G.mob.max);
+    const tgt = .32 + ratio * .72; /* Noise-Spanne ~.25–.95: voll = ganz Schatten, 0 HP = Rest bleibt */
+    c.U.uCurse.value += (tgt - c.U.uCurse.value) * Math.min(1, dt * 2.2);
+    c.wisps.update(dt, .4 + ratio * .6);
+    if (G.mob.boss && !c.phase2 && ratio < .5) { c.phase2 = true; breakThorns(c.thorns, .5); }
+    return;
+  }
   if (M.group && G.mob) {
     const bob = Math.sin(time * 1.6) * .18;
     M.group.position.y = M.group.userData.hoverY + bob;
