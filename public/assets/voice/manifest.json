@@ -361,7 +361,6 @@
  "word|Kro": "word-277ea5dce8.mp3",
  "narrator|Willkommen zurück, Waldläufer! Tippe auf deinen Namen.": "narrator-fdf9156095.mp3",
  "narrator|Willkommen im großen Wald! Schreib deinen Namen – dann geht es los.": "narrator-debeed4043.mp3",
- "narrator|Oh nein, umgehauen! Aber ein Waldläufer gibt niemals auf. Tippe auf den Blitz und steh wieder auf!": "narrator-6c2a504121.mp3",
  "narrator|Dreh dein Tablet quer – dann siehst du den ganzen Wald!": "narrator-173db31895.mp3",
  "narrator|Alle Wächter sind frei – der ganze Wald jubelt! Doch kleine Schattenreste verstecken sich noch. Die Jagd geht weiter, Waldläufer!": "narrator-2d3da82e87.mp3",
  "word|Eine Truhe! Merk dir das Schlüsselwort.": "word-420d16d109.mp3",
@@ -859,5 +858,7 @@
  "narrator|Bogenschießen! Streich nach unten zum Spannen, ziel nach links und rechts und lass los.": "narrator-638c43da46.mp3",
  "word|Achtung! Merk dir das Abwehrwort.": "word-ef0d748003.mp3",
  "word|Ein Bach! Zaubere das Wort, dann entsteht eine Brücke.": "word-54f5b2bbf2.mp3",
- "word|Die Brücke steht!": "word-45b2b10426.mp3"
+ "word|Die Brücke steht!": "word-45b2b10426.mp3",
+ "narrator|Der Wald schenkt dir neue Kraft. Weiter geht’s!": "narrator-bfc31eb91e.mp3",
+ "companion|Ich bin bei dir! Zusammen schaffen wir das.": "companion-b21dd9bdd0.mp3"
 }

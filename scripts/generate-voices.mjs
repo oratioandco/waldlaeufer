@@ -90,7 +90,8 @@ add('narrator', FLOOR_DONE);
 add('narrator', FLOOR_DONE_ALL);
 /* Audio-First-UI-Zeilen: shieldAlert spricht die Lehrer-Stimme, Rest Erzähler */
 add('word', UI_LINES.shieldAlert);
-['welcomeBack', 'welcomeNew', 'dead', 'rotate'].forEach(k => add('narrator', UI_LINES[k]));
+['welcomeBack', 'welcomeNew', 'rescueForest', 'rotate'].forEach(k => add('narrator', UI_LINES[k]));
+add('companion', UI_LINES.rescueFriend);
 
 /* ---------- Gameplay: Wörter, Silben, Schildwörter, Sätze ----------
    Quelle ist words.json → tauscht die Therapeutin Wörter aus, erzeugt

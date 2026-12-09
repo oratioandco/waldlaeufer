@@ -9,10 +9,8 @@ import { G } from '../state.js';
 import { M, flashModel, tintRage, setMobHp, freeMobVisual, releaseFreedAnimal } from '../creatures/mob.js';
 import { stationDone } from '../world/stations.js';
 import { rigPos } from '../engine/camera.js';
-import { renderHearts } from '../ui/hud.js';
 import { announce, flyText } from '../ui/feedback.js';
-import { ovOff } from '../ui/overlays.js';
-import { sndBoom, sndFree, sndGrowl, sndCrit, tone } from '../audio/sfx.js';
+import { sndBoom, sndFree, sndGrowl, sndCrit } from '../audio/sfx.js';
 import { setBossAura } from '../audio/ambience.js';
 import { playLevelMusic } from '../audio/music.js';
 import { startWordChallenge } from './spell.js';
@@ -132,11 +130,4 @@ export function mobTurn() {
     } });
   }
   setTimeout(() => startBlitz('fight'), 700);
-}
-
-export function revive() {
-  ovOff('deadOv');
-  G.hearts = 5; renderHearts();
-  tone(523, .12); tone(784, .14, 'square', .1, .1);
-  setTimeout(() => startWordChallenge('spell'), 400);
 }

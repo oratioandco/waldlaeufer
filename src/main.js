@@ -28,7 +28,6 @@ import { fishTargets, tapFish } from './challenges/fishing.js';
 import { fireflyTargets, tapFirefly } from './challenges/fireflies.js';
 import { tapHop } from './challenges/hopper.js';
 import { treasureTargets, tapLandmark } from './challenges/treasure.js';
-import { revive } from './challenges/combat.js';
 import { G } from './state.js';
 import { renderHearts, renderHUD } from './ui/hud.js';
 import { announce } from './ui/feedback.js';
@@ -296,7 +295,6 @@ document.addEventListener('pointerdown', e => {
   sayStory('narrator', listProfiles().length ? UI_LINES.welcomeBack : UI_LINES.welcomeNew);
 }, { once: true });
 document.getElementById('hornBtn').addEventListener('click', speakSpell);
-document.getElementById('reviveBtn').addEventListener('click', revive);
 addEventListener('pagehide', saveActive);
 
 /* Das aktuelle Gebiet vom Anfang spielen (auch nach Lager-Hub-Verlassen) */

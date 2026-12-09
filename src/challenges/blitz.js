@@ -14,7 +14,6 @@ import { stationDone } from '../world/stations.js';
 import { renderHearts } from '../ui/hud.js';
 import { announce, flyText, flashRed } from '../ui/feedback.js';
 import { spawnGemReward } from './reward.js';
-import { ovOn } from '../ui/overlays.js';
 import { sndChest, sndBlock, sndHurt, sndHeart, sndTap, sndGrowl, sndBoom, tone } from '../audio/sfx.js';
 import { sayGame, sayStory } from '../audio/tts.js';
 import { shieldWas, BOSS_HIT } from '../learning/speech-lines.js';
@@ -198,9 +197,31 @@ export function shadowStrike() {
   const total = WIND + STRIKE + FREEZE + RECOVER;
   setTimeout(() => {
     G.timeScale = 1; /* Sicherheitsnetz: Zeitlupe nie hängen lassen */
-    if (G.hearts <= 0) { ovOn('deadOv'); sayStory('narrator', UI_LINES.dead); }
+    if (G.hearts <= 0) rescue();
     else startWordChallenge('spell');
   }, total * 1000 + 140);
+}
+/* RETTUNG statt „Umgehauen"-Bildschirm (LRS-Entscheidung 2026-12-09):
+   Ein verpasstes Abwehrwort ist ein LESETEMPO-Fehler – genau die Hürde
+   dieser Kinder. Deshalb gibt es KEINEN Verliererbildschirm: beim letzten
+   Herz springt der Begleiter ein (ohne Begleiter: das Licht des Waldes),
+   drei Herzen kehren zurück, der Kampf läuft einfach weiter. Spannung
+   bleibt (Herzen sinken), Beschämung entfällt. Vertont (Audio-First). */
+function rescue() {
+  G.hearts = 3; renderHearts();
+  const h = document.getElementById('hearts');
+  if (h) { h.classList.remove('rest'); void h.offsetWidth; h.classList.add('rest'); }
+  const fwd = new THREE.Vector3(0, 0, -1);
+  if (M.group) fwd.subVectors(M.group.position, rigPos).setY(0).normalize();
+  burst(rigPos.clone().addScaledVector(fwd, 3).setY(2.2), 26, [0xffe9a3, 0xfff6d8, 0x9fe8ff]);
+  tone(523, .14, 'triangle', .1); tone(659, .14, 'triangle', .1, .12); tone(784, .22, 'triangle', .1, .24);
+  announce('✨ Neue Kraft!', 1500); /* gemischt statt Versalien: leichter lesbar bei LRS */
+  const done = () => startWordChallenge('spell');
+  let started = false;
+  const go = () => { if (!started) { started = true; done(); } };
+  if (G.companion) sayStory('companion', UI_LINES.rescueFriend, true, false, go);
+  else sayStory('narrator', UI_LINES.rescueForest, true, false, go);
+  setTimeout(go, 4500); /* Sicherheitsnetz, falls die Stimme ausbleibt */
 }
 function openChest(st, g) {
   sndChest();

@@ -75,7 +75,9 @@ export const FLOOR_DONE_ALL = 'Alle Wächter sind frei – der ganze Wald jubelt
 export const UI_LINES = {
   welcomeBack: 'Willkommen zurück, Waldläufer! Tippe auf deinen Namen.',
   welcomeNew: 'Willkommen im großen Wald! Schreib deinen Namen – dann geht es los.',
-  dead: 'Oh nein, umgehauen! Aber ein Waldläufer gibt niemals auf. Tippe auf den Blitz und steh wieder auf!',
+  /* Rettung beim letzten Herz – nie ein Verliererbildschirm */
+  rescueFriend: 'Ich bin bei dir! Zusammen schaffen wir das.',
+  rescueForest: 'Der Wald schenkt dir neue Kraft. Weiter geht’s!',
   rotate: 'Dreh dein Tablet quer – dann siehst du den ganzen Wald!',
   shieldAlert: 'Achtung! Merk dir das Abwehrwort.'
 };

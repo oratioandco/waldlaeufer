@@ -38,6 +38,10 @@ Diese Prinzipien sind das Fundament. Kein Feature darf sie verwässern.
    1. Fehler → Wort wird vorgesprochen; 2. Fehler → richtige Karte pulsiert +
    Silbe wird gesprochen. Fehlerfreies Lesen → KRITISCH + Combo (Belohnung
    statt Bestrafung).
+   **Kein Verliererbildschirm** (Entscheidung 2026-12-09): Herzen sinken bei
+   verpassten Abwehrwörtern, aber beim letzten Herz springt der Begleiter
+   (sonst das Licht des Waldes) ein → drei Herzen zurück, der Kampf läuft
+   weiter (`rescue()` in blitz.js). Lesetempo-Fehler dürfen nie beschämen.
 5. **Feedback eindeutig:** Erfolg heißt „RICHTIG!", niemals mehrdeutige
    Begriffe (Lektion gelernt: „GEBLOCKT!" als Erfolgsmeldung wurde als
    Fehler verstanden).
@@ -164,8 +168,8 @@ Lager & Minispielen unmöglich. Dafür gibt es eine **Sandbox**:
 - **Live:** https://waldlaeufer.oratio.co (HTTPS via Traefik/Let's Encrypt)
 - **Auto-Deploy:** Push auf `main` → GitHub-App-Webhook → Coolify baut
   (statischer Nixpacks-Build, `publish_directory: dist`).
-- Repo: `oratioandco/waldlaeufer` (privat) · Coolify-App-UUID:
-  `aifvy3jyq90bky60fwjv2fuu` · manuell: `coolify deploy aifvy3jyq90bky60fwjv2fuu`
+- Repo: `oratioandco/waldlaeufer` (öffentlich) · Coolify-App-UUID:
+  `c439lo7vfxoeu3wnmuegtosy` (seit 2026-09 auf cax21) · manuell: `coolify deploy uuid c439lo7vfxoeu3wnmuegtosy`
 - Webhook-Route: nur `coolify.oratio.co/webhooks` ist öffentlich
   (`/data/coolify/proxy/dynamic/coolify-webhooks.yaml` auf dem Coolify-Host);
   Dashboard/API bleiben Tailscale-only.
