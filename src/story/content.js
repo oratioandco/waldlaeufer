@@ -12,12 +12,16 @@ export const VOICES = {
   companion: { rate: 1.03, pitch: 1.25 }
 };
 
+/* Intro-Film (src/story/intro-film.js inszeniert Kamera, König, Fluchwelle).
+   Reihenfolge = Takte des Films; beat steuert die Inszenierung. */
 export const INTRO = [
-  { icon: '👑', name: 'DER SCHWARZE KÖNIG', voice: 'boss',
-    text: 'Dieser Wald gehört jetzt mir! Meine Schattengeister halten alle Tiere gefangen.' },
-  { icon: '🌲', name: 'ERZÄHLER', voice: 'narrator',
+  { beat: 'peace', icon: '🌲', name: 'ERZÄHLER', voice: 'narrator',
+    text: 'Im großen Wald lebten die Tiere friedlich zusammen.' },
+  { beat: 'king', icon: '👑', name: 'DER SCHWARZE KÖNIG', voice: 'boss',
+    text: 'Dieser Wald gehört jetzt mir! Mein Schatten verzaubert alle Tiere.' },
+  { beat: 'hope', icon: '🌲', name: 'ERZÄHLER', voice: 'narrator',
     text: 'Nur du kannst sie retten, Waldläufer. Deine Zauberwörter brechen jeden Schatten.' },
-  { icon: '🪄', name: 'ERZÄHLER', voice: 'narrator',
+  { beat: 'path', icon: '🪄', name: 'ERZÄHLER', voice: 'narrator',
     text: 'Folge dem Pfad, befreie die Tiere – und erlöse die sechs Wächter des Waldes!' }
 ];
 
@@ -76,6 +80,8 @@ export const UI_LINES = {
   welcomeBack: 'Willkommen zurück, Waldläufer! Tippe auf deinen Namen.',
   welcomeNew: 'Willkommen im großen Wald! Schreib deinen Namen – dann geht es los.',
   /* Rettung beim letzten Herz – nie ein Verliererbildschirm */
+  /* erste Begegnung: das verzauberte Tier wird vorgestellt */
+  firstFoe: 'Sieh nur, ein verzaubertes Tier! Lies das Zauberwort, dann weicht der Schatten.',
   rescueFriend: 'Ich bin bei dir! Zusammen schaffen wir das.',
   rescueForest: 'Der Wald schenkt dir neue Kraft. Weiter geht’s!',
   rotate: 'Dreh dein Tablet quer – dann siehst du den ganzen Wald!',

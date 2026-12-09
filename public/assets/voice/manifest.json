@@ -340,7 +340,6 @@
  "word|Richtig! Die Truhe öffnet sich.": "word-4dfaea47c7.mp3",
  "word|Richtig! Du hast den Angriff abgewehrt.": "word-89eeef1e73.mp3",
  "word|Richtig! Die Blumen stärken deine Wortmagie.": "word-43488651eb.mp3",
- "boss|Dieser Wald gehört jetzt mir! Meine Schattengeister halten alle Tiere gefangen.": "boss-2b08285baf.mp3",
  "narrator|Nur du kannst sie retten, Waldläufer. Deine Zauberwörter brechen jeden Schatten.": "narrator-408b2f30e7.mp3",
  "narrator|Folge dem Pfad, befreie die Tiere – und erlöse die sechs Wächter des Waldes!": "narrator-6297adefcb.mp3",
  "boss|Grrrr… Ich bin der Schatten-Wolf. Dieser Pfad ist mein Revier!": "boss-0eb3f3aff5.mp3",
@@ -860,5 +859,8 @@
  "word|Ein Bach! Zaubere das Wort, dann entsteht eine Brücke.": "word-54f5b2bbf2.mp3",
  "word|Die Brücke steht!": "word-45b2b10426.mp3",
  "narrator|Der Wald schenkt dir neue Kraft. Weiter geht’s!": "narrator-bfc31eb91e.mp3",
- "companion|Ich bin bei dir! Zusammen schaffen wir das.": "companion-b21dd9bdd0.mp3"
+ "companion|Ich bin bei dir! Zusammen schaffen wir das.": "companion-b21dd9bdd0.mp3",
+ "narrator|Im großen Wald lebten die Tiere friedlich zusammen.": "narrator-2313cc14b4.mp3",
+ "boss|Dieser Wald gehört jetzt mir! Mein Schatten verzaubert alle Tiere.": "boss-e53703a25d.mp3",
+ "narrator|Sieh nur, ein verzaubertes Tier! Lies das Zauberwort, dann weicht der Schatten.": "narrator-285dd47c4f.mp3"
 }

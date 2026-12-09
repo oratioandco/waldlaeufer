@@ -17,7 +17,7 @@ import { burst } from '../engine/effects.js';
 import { toonMat } from '../engine/materials.js';
 
 /* Welche Tiere schon verwunschen statt als Blob erscheinen (Prototyp) */
-export const CURSED_KEYS = { horse: true, g_wolf: true };
+export const CURSED_KEYS = { horse: true, deer: true, fox: true, g_wolf: true, g_fox: true, g_stag: true };
 
 export const GLSL_CURSE_NOISE = `
   float ch(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
@@ -79,6 +79,11 @@ function curseMat(src, U) {
   };
   m.customProgramCacheKey = () => 'curse';
   return m;
+}
+
+/* Reines Schatten-Material (König, Effekte): Fluch-Look ohne Tier darunter */
+export function shadowMaterial(U, color = 0x222222) {
+  return curseMat({ color: new THREE.Color(color) }, U);
 }
 
 /* Modell verfluchen: Materialien tauschen (Originale merken) */

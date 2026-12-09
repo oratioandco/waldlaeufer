@@ -5,7 +5,7 @@ export const G = {
   mob: null, recentErr: [],
   stations: [], stIdx: -1, state: 'idle',
   befehlSeq: [], befehlPos: 0, befehlSentence: '',
-  companion: null, seenIntro: false,
+  companion: null, seenIntro: false, seenFirstFoe: false,
   freedSpecies: {}, /* Tierart → Anzahl befreit (fürs Lager) */
   rankSeen: 0, /* zuletzt gefeierter Lese-Rang (für Aufstiegs-Feier) */
   campReturn: null, /* Lager-Verlassen-Aktion (Hub vom Startbildschirm) */

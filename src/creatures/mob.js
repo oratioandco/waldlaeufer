@@ -14,7 +14,7 @@ import { addAnim, easeOut, easeInOut } from '../engine/anims.js';
 import { glowSprite, blobShadow, disposeTree } from '../engine/textures.js';
 import { GLSL_NOISE } from '../world/terrain.js';
 import { G } from '../state.js';
-import { ANIMALS, BOSSES } from './data.js';
+import { ENEMY_ANIMALS, BOSSES } from './data.js';
 import { MODELS, loadModelOnce, pickClip } from './models.js';
 import { sndGrowl } from '../audio/sfx.js';
 import { announce } from '../ui/feedback.js';
@@ -112,10 +112,14 @@ export function solidify(amt) {
   if (M.mat) M.mat.uniforms.uAmp.value = (M.mat.userData.baseAmp || 0) * (1 - amt);
 }
 
+let lastAnimalKey = null;
 export function spawnMob(st, isBoss) {
   if (M.group) despawnMobVisual();
   M.group = new THREE.Group();
-  const animal = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+  /* nie zweimal hintereinander dasselbe Tier */
+  let animal = ENEMY_ANIMALS[Math.floor(Math.random() * ENEMY_ANIMALS.length)];
+  if (animal.key === lastAnimalKey && ENEMY_ANIMALS.length > 1) animal = ENEMY_ANIMALS[(ENEMY_ANIMALS.indexOf(animal) + 1) % ENEMY_ANIMALS.length];
+  lastAnimalKey = animal.key;
   const def = isBoss ? BOSSES[Math.min(G.floor - 1, BOSSES.length - 1)] : animal;
   /* Wächter-Modell schon beim Boss-Spawn vorladen → Befreiung ist sofort da */
   if (isBoss && def.model) loadModelOnce(def.model.key, def.model.url, { toon: true });
@@ -355,61 +359,6 @@ export function revealFreedAnimal(animal, pos, existing = null) {
     }
     return false;
   } });
-}
-
-/* ---------- Intro-Inszenierung: der Schwarze König auf dem Pfad ---------- */
-let kingGrp = null;
-export function showKingSilhouette() {
-  kingGrp = new THREE.Group();
-  const mat = blobMaterial(0x1c1430, .7);
-  const body = new THREE.Mesh(new THREE.SphereGeometry(2.1, 40, 30), mat);
-  body.scale.y = 1.3;
-  kingGrp.add(body);
-  [-1, 1].forEach(sx => {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(.26, 12, 10),
-      new THREE.MeshBasicMaterial({ color: 0xff2e4d }));
-    e.position.set(sx * .8, .7, 1.75);
-    kingGrp.add(e);
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6),
-      new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    glint.position.set(sx * .8 - sx * .08, .79, 1.92);
-    kingGrp.add(glint);
-  });
-  const aura = glowSprite(0x9b59c9, 9); aura.material.opacity = .45;
-  kingGrp.add(aura);
-  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-  const ctx = cv.getContext('2d');
-  ctx.font = '190px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.shadowColor = '#c084fc'; ctx.shadowBlur = 36;
-  ctx.fillText('👑', 128, 140);
-  const sym = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
-  sym.scale.set(2.4, 2.4, 1); sym.position.set(0, 4.1, 0);
-  kingGrp.add(sym);
-  kingGrp.position.set(0, 2.4, -2); /* Spieler-Start blickt genau hierher */
-  scene.add(kingGrp);
-  let t = 0;
-  addAnim({ update(dt) {
-    if (!kingGrp) return true;
-    t += dt;
-    kingGrp.position.y = 2.4 + Math.sin(t * 1.4) * .18;
-    mat.uniforms.uTime.value = t;
-    return false;
-  } });
-}
-export function removeKingSilhouette() {
-  const g = kingGrp; kingGrp = null;
-  if (!g) return;
-  let t = 0;
-  addAnim({ update(dt) {
-    t += dt * 2.2;
-    g.scale.setScalar(Math.max(.001, 1 - t));
-    g.rotation.y += dt * 6;
-    if (t >= 1) { scene.remove(g); disposeTree(g); return true; }
-    return false;
-  } });
-  /* Sicherheitsnetz: clearAnims() (Gebietswechsel/Sandbox) verwirft die
-     Ausblend-Anim → der König (samt Krone) bliebe sonst ewig stehen */
-  setTimeout(() => { if (g.parent) { scene.remove(g); disposeTree(g); } }, 900);
 }
 
 export function updateMob(time) {

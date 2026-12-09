@@ -138,8 +138,16 @@ Dev-Server mit `--host` starten → Live-Test auf dem iPad im selben WLAN.
   Head-Bone); jedes Wort brennt Schatten weg (`uCurse` folgt den HP),
   Wächter tragen Dornenrüstung (bricht bei 50 % und bei der Befreiung).
   Dasselbe Modell wird zum befreiten Tier (dem Spieler zugewandt, dann
-  Abflug; Modell-Front ist +z). Aktiv für `CURSED_KEYS` (Pferd, Wolf);
-  alle anderen noch als Schattengeist-Blob. Modell-Instanz nie mit
+  Abflug; Modell-Front ist +z). Aktiv für `CURSED_KEYS`: Gegner Pferd, Reh,
+  Fuchs (`ENEMY_ANIMALS`), Wächter Wolf, Fuchs, Hirsch. Bärin, Adler und
+  König noch als Blob (Modelle fehlen). Alte Flugmodelle (Papagei, Flamingo,
+  Storch) nur noch für Lager/Begleiter (`enemy:false`).
+- **Intro-Film** (`src/story/intro-film.js`, einmal pro Profil): Kamera-
+  fahrt, grasende Tiere, der König (prozedurale Robe im Fluch-Material)
+  steigt in der Dämmerung auf, Fluchwelle verwandelt die Tiere, Licht kehrt
+  zurück. Letterbox, HUD aus, ⏭ jederzeit. Texte = `INTRO` in content.js
+  (beat-Reihenfolge = Filmtakte). Danach stellt `introduceFirstFoe` das
+  erste verzauberte Tier vor (`G.seenFirstFoe`, gespeichert). Modell-Instanz nie mit
   `disposeTree` zerstören (wird wiederverwendet) → `detachCursed`.
 - Speicherstand: lokale Spieler-Profile über `src/meta/save.js`
   (localStorage, KEIN Account/Backend – Lerndaten eines Kindes bleiben

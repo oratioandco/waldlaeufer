@@ -21,11 +21,12 @@ import { startBefehl } from '../challenges/befehl.js';
 import { announce } from '../ui/feedback.js';
 import { showFloorClear } from '../ui/overlays.js';
 import { sndStep } from '../audio/sfx.js';
-import { sayGame } from '../audio/tts.js';
+import { sayGame, sayStory } from '../audio/tts.js';
 import { saveActive } from '../meta/save.js';
 import { setAtmosphere, rebuildFloorFx } from './atmosphere.js';
+
 import { playScene } from '../story/scenes.js';
-import { bossIntroScene } from '../story/content.js';
+import { bossIntroScene, UI_LINES } from '../story/content.js';
 import { setAmbienceProgress, setCreek, setBossAura } from '../audio/ambience.js';
 import { playBossMusic } from '../audio/music.js';
 import { toonMat } from '../engine/materials.js';
@@ -474,7 +475,11 @@ export function advance() {
 
 function arrive(st) {
   G.state = 'encounter';
-  if (st.type === 'MOB') { spawnMob(st, false); setTimeout(() => startWordChallenge('spell'), 800); }
+  if (st.type === 'MOB') {
+    spawnMob(st, false);
+    if (!G.seenFirstFoe) introduceFirstFoe(st);
+    else setTimeout(() => startWordChallenge('spell'), 800);
+  }
   else if (st.type === 'BOSS') {
     spawnMob(st, true);
     setBossAura(true);
@@ -485,6 +490,30 @@ function arrive(st) {
   else if (st.type === 'TOR') { setCreek(true); announce('DER BACH!', 900); sayGame('Ein Bach! Zaubere das Wort, dann entsteht eine Brücke.'); setTimeout(() => startWordChallenge('gate'), 800); }
   else if (st.type === 'TRUHE') { setTimeout(startChest, 500); }
   else if (st.type === 'BEFEHL') { setTimeout(() => startBefehl(st), 500); }
+}
+/* Erste Begegnung des Profils: Kamera rückt an das verzauberte Tier heran,
+   der Erzähler erklärt in einem Satz, worum es geht – dann das erste Wort */
+function introduceFirstFoe(st) {
+  G.seenFirstFoe = true; saveActive();
+  const p0 = rigPos.clone(), f0 = rigFocus.clone();
+  const p1 = p0.clone().lerp(st.pos, .32); p1.y = 2.9;
+  const f1 = st.pos.clone(); f1.y = 1.4;
+  let t = 0, back = false, done = false;
+  const go = () => { if (done) return; done = true; back = true; t = 0; };
+  addAnim({ update(dt) {
+    t += dt;
+    if (!back) {
+      const k = easeInOut(Math.min(1, t / 1.6));
+      rigPos.lerpVectors(p0, p1, k); rigFocus.lerpVectors(f0, f1, k);
+      return false;
+    }
+    const k = easeInOut(Math.min(1, t / 1.2));
+    rigPos.lerpVectors(p1, p0, k); rigFocus.lerpVectors(f1, f0, k);
+    if (k >= 1) { startWordChallenge('spell'); return true; }
+    return false;
+  } });
+  setTimeout(() => sayStory('narrator', UI_LINES.firstFoe, true, false, go), 700);
+  setTimeout(go, 9000); /* Sicherheitsnetz */
 }
 export function stationDone() {
   const st = G.stations[G.stIdx];

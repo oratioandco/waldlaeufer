@@ -18,7 +18,8 @@ import { buildPollen, updatePollen, loadNature } from './world/vegetation.js';
 import { planFloor, advance, clearWorldGroups, resetPath, updateWater } from './world/stations.js';
 import { biomeFor } from './world/biomes.js';
 import { loadModels } from './creatures/models.js';
-import { updateMob, showKingSilhouette, removeKingSilhouette } from './creatures/mob.js';
+import { updateMob } from './creatures/mob.js';
+import { playIntroFilm } from './story/intro-film.js';
 import { updateCompanion } from './creatures/companion.js';
 import { cards, updateCards } from './challenges/cards.js';
 import { tapCard, speakSpell } from './challenges/spell.js';
@@ -38,8 +39,8 @@ import { loadVoiceManifest } from './audio/tts.js';
 import { playTitleMusic, playLevelMusic } from './audio/music.js';
 import { listProfiles, createProfile, selectProfile, saveActive } from './meta/save.js';
 import { rankFor, masteredFromSave } from './learning/engine.js';
-import { initScenes, playScene } from './story/scenes.js';
-import { INTRO, UI_LINES } from './story/content.js';
+import { initScenes } from './story/scenes.js';
+import { UI_LINES } from './story/content.js';
 import { sayStory } from './audio/tts.js';
 
 let birdT = 4;
@@ -96,7 +97,6 @@ if (import.meta.env.DEV) {
       ]);
       G.sandbox = true;
       tts.stopSpeech(); clearAnims();
-      mob.removeKingSilhouette(); /* Intro-König bliebe sonst stehen */
       if (mob.M.group) mob.despawnMobVisual();
       cards.clearCards();
       G.mob = null; G.word = null; G.mode = null; G.busy = false; G.state = 'idle';
@@ -140,7 +140,8 @@ if (import.meta.env.DEV) {
       const isBoss = which === 'boss';
       if (!isBoss) {
         const a = ANIMALS.find(x => x.key === which); await loadModelOnce(a.key, a.url, { toon: a.toon });
-        const orig = Math.random; Math.random = () => ANIMALS.indexOf(a) / ANIMALS.length + .001;
+        const { ENEMY_ANIMALS } = await import('./creatures/data.js');
+        const orig = Math.random; Math.random = () => ENEMY_ANIMALS.indexOf(a) / ENEMY_ANIMALS.length + .001;
         try { this._spawn(spawnMob, false); } finally { Math.random = orig; }
       } else {
         await loadModelOnce('g_wolf', '/assets/models/animals/Wolf.glb', { toon: true });
@@ -154,6 +155,8 @@ if (import.meta.env.DEV) {
       this._st = { pos, dir: fwd, type: boss ? 'BOSS' : 'MOB', objs: {} };
       spawnMob(this._st, boss);
     },
+    /* Intro-Film erneut abspielen (ohne Spielstart danach) */
+    async intro() { const f = await import('./story/intro-film.js'); clearAnims(); f.playIntroFilm(() => {}); return 'intro'; },
     hit(frac = .25) { if (G.mob) G.mob.hp = Math.max(1, G.mob.hp - G.mob.max * frac); return G.mob && G.mob.hp; },
     async free() { const mob = await import('./creatures/mob.js'); mob.freeMobVisual(); setTimeout(() => mob.releaseFreedAnimal(), 2600); return 'free'; },
     /* echte Wort-Aufgabe gegen den aktuellen Gegner (Karten-Overlay prüfen) */
@@ -380,16 +383,32 @@ function startGame(toCamp) {
     }, 1600);
     setTimeout(advance, 2000);
   };
-  /* Rahmenhandlung beim allerersten Start dieses Profils (vorgelesen):
-     der Schwarze König steht als Schatten auf dem Pfad – die 3D-Welt
-     ist die Bühne, kein Vollbild-Textkarten-Overlay mehr */
+  /* Rahmenhandlung beim allerersten Start dieses Profils: kurzer
+     Intro-Film (König, Fluchwelle, Hoffnung) – siehe story/intro-film.js */
   if (!G.seenIntro) {
-    showKingSilhouette();
-    playScene(INTRO, () => {
-      removeKingSilhouette();
-      G.seenIntro = true; saveActive(); begin();
-    });
+    playIntroFilm(() => { G.seenIntro = true; saveActive(); begin(); });
   } else begin();
+}
+
+/* ---------- Frische Version (nur Produktion) ----------
+   Der Server schickt kein Cache-Control → Safari zeigt evtl. eine alte
+   index.html. Auf dem Startbildschirm (nie mitten im Spiel) prüfen wir,
+   ob es einen neueren Build gibt, und laden dann einmal neu. */
+if (import.meta.env.PROD) {
+  const checkFresh = async () => {
+    if (gameStarted) return;
+    try {
+      const html = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
+      const live = (html.match(/assets\/index-[\w-]+\.js/) || [])[0];
+      const mine = new URL(import.meta.url).pathname.replace(/^\//, '');
+      if (live && live !== mine && sessionStorage.getItem('wl-reloaded') !== live) {
+        sessionStorage.setItem('wl-reloaded', live);
+        location.reload();
+      }
+    } catch (e) { /* offline: einfach weiterspielen */ }
+  };
+  checkFresh();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkFresh(); });
 }
 
 /* ---------- Profil-Auswahl (lokale Speicherstände, kein Account) ---------- */

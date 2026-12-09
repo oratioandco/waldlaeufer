@@ -2,11 +2,19 @@
    animals/ = Quaternius-Modelle (rund, animiert, benannte Clips) –
    toon:true zieht sie auf den Welt-Toon-Look um. */
 export const ANIMALS = [
-  { key: 'parrot',   url: '/assets/models/Parrot.glb',   scale: .05,  y: 2.6, name: 'STURM-PAPAGEI', icon: '🦜',  fb: { color: 0x4ecf6a, eye: 0x0a2812, amp: .5,  squash: .78 }, hp: 70 },
-  { key: 'flamingo', url: '/assets/models/Flamingo.glb', scale: .045, y: 2.7, name: 'NEBEL-FLAMINGO', icon: '🦩', fb: { color: 0xe06a8a, eye: 0xfff3c0, amp: .45, squash: .9 },  hp: 80 },
-  { key: 'stork',    url: '/assets/models/Stork.glb',    scale: .045, y: 2.9, name: 'SCHATTEN-STORCH', icon: '🦢', fb: { color: 0xb9c6dd, eye: 0x10141f, amp: .6,  squash: .85 }, hp: 80 },
-  { key: 'horse',    url: '/assets/models/animals/Horse.glb', scale: .5, y: 0, name: 'NACHT-MÄHRE', icon: '🐴', grounded: true, toon: true, fb: { color: 0x5e7d4a, eye: 0xff8c42, amp: .3, squash: 1 }, hp: 90 }
+  /* enemy:false = nicht mehr in der Gegner-Rotation (alte Flugmodelle ohne
+     Skelett taugen nicht für den Fluch), bleiben aber für Lager/Begleiter
+     bestehender Spielstände erhalten */
+  { key: 'parrot',   url: '/assets/models/Parrot.glb',   scale: .05,  y: 2.6, name: 'STURM-PAPAGEI', icon: '🦜', enemy: false, fb: { color: 0x4ecf6a, eye: 0x0a2812, amp: .5,  squash: .78 }, hp: 70 },
+  { key: 'flamingo', url: '/assets/models/Flamingo.glb', scale: .045, y: 2.7, name: 'NEBEL-FLAMINGO', icon: '🦩', enemy: false, fb: { color: 0xe06a8a, eye: 0xfff3c0, amp: .45, squash: .9 },  hp: 80 },
+  { key: 'stork',    url: '/assets/models/Stork.glb',    scale: .045, y: 2.9, name: 'SCHATTEN-STORCH', icon: '🦢', enemy: false, fb: { color: 0xb9c6dd, eye: 0x10141f, amp: .6,  squash: .85 }, hp: 80 },
+  /* Verwunschene Tiere zu Fuß (Quaternius, Skelett + Clips) – Prototyp A */
+  { key: 'horse',    url: '/assets/models/animals/Horse.glb', scale: .5, y: 0, name: 'NACHT-MÄHRE', icon: '🐴', grounded: true, toon: true, fb: { color: 0x5e7d4a, eye: 0xff8c42, amp: .3, squash: 1 }, hp: 90 },
+  { key: 'deer',     url: '/assets/models/animals/Deer.glb',  scale: .5, y: 0, name: 'NEBEL-REH',   icon: '🦌', grounded: true, toon: true, fb: { color: 0x8a6a4a, eye: 0xffd28a, amp: .3, squash: 1 }, hp: 80 },
+  { key: 'fox',      url: '/assets/models/animals/Fox.glb',   scale: .5, y: 0, name: 'FUNKEN-FUCHS', icon: '🦊', grounded: true, toon: true, fb: { color: 0xd9683c, eye: 0xfff0c0, amp: .3, squash: 1 }, hp: 80 }
 ];
+/* Gegner-Rotation: nur Tiere, die verflucht dargestellt werden können */
+export const ENEMY_ANIMALS = ANIMALS.filter(a => a.enemy !== false);
 /* Die sechs Wächter des Waldes – vom Schatten des Schwarzen Königs
    verdorben. Bosse werden ERLÖST, nicht besiegt: trophy = der
    befreite Wächter, freed = sein wahrer Name.

@@ -99,6 +99,7 @@ function collectAll() {
     floor: G.floor, gems: G.gems, trophies: G.trophies, kills: G.kills,
     companion: G.companion, seenIntro: G.seenIntro,
     freedSpecies: G.freedSpecies,
+    seenFirstFoe: G.seenFirstFoe,
     cosmetics: G.cosmetics,
     rankSeen: G.rankSeen,
     learning: serializeLearning()
@@ -112,6 +113,8 @@ function restoreAll(d) {
   G.companion = d.companion || null;
   G.seenIntro = !!d.seenIntro;
   G.freedSpecies = d.freedSpecies || {};
+  /* alte Spielstände mit gesehenem Intro kennen die Tiere schon */
+  G.seenFirstFoe = d.seenFirstFoe ?? !!d.seenIntro;
   G.cosmetics = d.cosmetics || null;
   G.rankSeen = d.rankSeen || 0;
   restoreLearning(d.learning);
