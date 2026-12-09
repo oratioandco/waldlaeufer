@@ -7,7 +7,7 @@
    Zusatzpässe, iPad-sicher.
    ===================================================================== */
 import * as THREE from 'three';
-import { scene, sun, hemi, torch } from '../engine/renderer.js';
+import { scene, sun, hemi, torch, setGrade } from '../engine/renderer.js';
 import { rigPos, rigFocus } from '../engine/camera.js';
 import { QUALITY, qTier } from '../engine/quality.js';
 import { glowTex, glowSprite } from '../engine/textures.js';
@@ -43,6 +43,13 @@ const cur = {
 };
 export function currentSunHeight() { return cur.sunY; }
 let tgt = null;
+/* LICHT-GEWINN (AAA-Pass 2026-12): Die ×π-Werte stammen aus dem r128-Look
+   und ließen beleuchtete Flächen ~1,9× Albedo erreichen → heller Boden
+   clippte zu Creme-Weiß. Unbeleuchtetes (Himmel, Gras, Silbenkarten!)
+   bleibt unberührt – Karten müssen weiß und kontrastreich bleiben. */
+const LIGHT_GAIN_DAY = .62;
+let LIGHT_GAIN = LIGHT_GAIN_DAY; /* Dämmerung/Schattenreich: zurück auf 1 */
+const _sunDir = new THREE.Vector3(), _lift = new THREE.Color();
 
 function lerpStop(p) {
   let a = STOPS[0], b = STOPS[STOPS.length - 1];
@@ -162,11 +169,18 @@ export function updateAtmosphere(dt, time) {
   cur.sprY += (tgt.sprY - cur.sprY) * k;
   cur.sprS += (tgt.sprS - cur.sprS) * k;
 
+  /* Dämmerung braucht das Licht – sonst versinkt der Boden im Schwarz */
+  const dusk = 1 - Math.min(1, Math.max(0, (cur.sunI - .5) / .75)); /* 0 Tag … 1 Dämmerung */
+  LIGHT_GAIN = LIGHT_GAIN_DAY + dusk * (1 - LIGHT_GAIN_DAY);
+  /* Filmkurve drückt Tiefen → in der Dämmerung Belichtung hoch + Tiefen
+     leicht in Nebelfarbe anheben, damit Pfad & Boden lesbar bleiben */
+  _lift.copy(cur.fog).multiplyScalar(.07 * dusk);
+  setGrade(.74 + dusk * .42, 1.04 + dusk * .06, _lift);
   skyMat.uniforms.uTop.value.copy(cur.top);
   skyMat.uniforms.uHor.value.copy(cur.hor);
-  sun.color.copy(cur.sun); sun.intensity = cur.sunI * Math.PI * rage;
+  sun.color.copy(cur.sun); sun.intensity = cur.sunI * Math.PI * rage * LIGHT_GAIN;
   hemi.color.copy(cur.hemiSky); hemi.groundColor.copy(cur.hemiGr);
-  hemi.intensity = cur.hemiI * Math.PI * (rage * .6 + .4);
+  hemi.intensity = cur.hemiI * Math.PI * (rage * .6 + .4) * LIGHT_GAIN;
   scene.fog.color.copy(cur.fog);
   scene.fog.near = cur.fogN; scene.fog.far = cur.fogF;
   scene.background.copy(cur.hor);
@@ -178,11 +192,11 @@ export function updateAtmosphere(dt, time) {
     const fwdX = rigFocus.x - rigPos.x, fwdZ = rigFocus.z - rigPos.z;
     const fl = Math.hypot(fwdX, fwdZ) || 1;
     torch.position.set(rigPos.x + (fwdX / fl) * 4, 3.0, rigPos.z + (fwdZ / fl) * 4);
-    torch.intensity = (0.45 + dark * 3.2) * Math.PI;
+    torch.intensity = (0.45 + dark * 3.2) * Math.PI * LIGHT_GAIN;
   }
   /* Gras folgt Licht & Nebel (sonst leuchtet es nachts) */
   setGrassEnv(Math.min(1.1, .25 + (cur.sunI / 1.35) * .75 * (cur.hemiI / .85)) * (rage * .7 + .3),
-    cur.fog, cur.fogN, cur.fogF);
+    cur.fog, cur.fogN, cur.fogF, _sunDir.copy(sun.position).sub(sun.target.position));
   if (sunSprite) {
     sunSprite.material.color.copy(cur.sprite);
     sunSprite.userData.followCamOffset.y = cur.sprY;

@@ -9,7 +9,7 @@ import { addAnim, easeInOut } from '../engine/anims.js';
 import { QUALITY, qTier, applyQuality } from '../engine/quality.js';
 import { glowSprite } from '../engine/textures.js';
 import { G } from '../state.js';
-import { hash3, hillH, distToClear, setClearArea, groundCenter, reshapeGround, setGroundPalette } from './terrain.js';
+import { hash3, hillH, distToClear, setClearArea, groundCenter, reshapeGround, setGroundPalette, applyGroundDetail } from './terrain.js';
 import { scatterGrass, setGrassColors } from './grass.js';
 import { makeTree, makeBush, makeStone, makeFlowerPatch, makeBigFlower, extraDecor, COLORS, setParticleStyle, pickTreeKey, buildForest } from './vegetation.js';
 import { biomeFor } from './biomes.js';
@@ -148,7 +148,7 @@ function discTexture() {
   return discTex;
 }
 function junctionPatch(pos) {
-  const m = toonMat({ color: biome.path, map: discTexture(), transparent: true });
+  const m = applyGroundDetail(toonMat({ color: biome.path, map: discTexture(), transparent: true }));
   m.depthWrite = false; m.alphaTest = .02;
   m.polygonOffset = true; m.polygonOffsetFactor = -3; m.polygonOffsetUnits = -3;
   const disc = new THREE.Mesh(new THREE.CircleGeometry(3.6, 22), m);
@@ -253,7 +253,7 @@ function buildSegment(st, from) {
   const uv = pathGeo.attributes.uv;
   const tiles = (len + 4) / 4.2; /* ~4 m pro Kachel → Textur wiederholt sich der Länge nach */
   for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * tiles);
-  const pathMat = toonMat({ color: biome.path, map: pathTexture(), transparent: true });
+  const pathMat = applyGroundDetail(toonMat({ color: biome.path, map: pathTexture(), transparent: true }));
   pathMat.alphaTest = .02;
   /* polygonOffset = Decal-Standard: zieht den Weg leicht zur Kamera, damit
      er NIE mit dem (welligen) Boden z-fightet → kein Flackern mehr */

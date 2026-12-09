@@ -72,9 +72,9 @@ function setupPost() {
     vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `varying vec2 vUv;uniform sampler2D tDiffuse;
       void main(){
-        vec3 c=texture2D(tDiffuse,vUv).rgb;
+        vec3 c=min(texture2D(tDiffuse,vUv).rgb,vec3(1.6));
         float l=dot(c,vec3(0.299,0.587,0.114));
-        gl_FragColor=vec4(c*smoothstep(0.72,0.95,l),1.0);
+        gl_FragColor=vec4(c*smoothstep(0.85,1.3,l)*0.8,1.0);
       }`});
   blurMat = new THREE.ShaderMaterial({
     uniforms: { tDiffuse: { value: null }, uDir: { value: new THREE.Vector2(1, 0) }, uRes: { value: new THREE.Vector2(1, 1) } },
@@ -89,31 +89,61 @@ function setupPost() {
         c+=texture2D(tDiffuse,vUv-px*3.230).rgb*0.070;
         gl_FragColor=vec4(c,1.0);
       }`});
+  /* FARB-GRADE (AAA-Pass 2026-12): Die Welt ist in Anzeige-Werten
+     gestaltet (ColorManagement aus). Früher lief ACES direkt auf diesen
+     Werten → Schatten wurden angehoben (0.2 → 0.32) = „milchiges" Bild.
+     Jetzt: linearisieren → Belichtung → Filmkurve → zurück nach sRGB.
+     Ergebnis: satte Schatten, weich abrollende Lichter, mehr Tiefe.
+     uGrade (Lift/Gamma/Gain-Tönung) + uSat kommen pro Biom/Tageszeit
+     aus atmosphere.js. Kostet nichts extra (ein Pass, wie vorher). */
   compMat = new THREE.ShaderMaterial({
-    uniforms: { tScene: { value: null }, tBloom: { value: null }, uBloom: { value: 1 } },
+    uniforms: { tScene: { value: null }, tBloom: { value: null }, uBloom: { value: 1 },
+      uExposure: { value: 0.74 }, uSat: { value: 1.04 },
+      uLift: { value: new THREE.Color(0, 0, 0) }, uGain: { value: new THREE.Color(1, 1, 1) } },
     vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `varying vec2 vUv;uniform sampler2D tScene;uniform sampler2D tBloom;uniform float uBloom;
+      uniform float uExposure;uniform float uSat;uniform vec3 uLift;uniform vec3 uGain;
       vec3 aces(vec3 x){
         return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);
       }
       void main(){
         vec3 c=texture2D(tScene,vUv).rgb;
-        c+=texture2D(tBloom,vUv).rgb*0.85*uBloom;
-        c=aces(c*1.05);
+        /* Gamma 2.0 statt 2.2: Quadrat/Wurzel statt pow() – billiger auf
+           alten iPad-GPUs, optisch praktisch gleich */
+        c=max(c,0.0);
+        vec3 b=texture2D(tBloom,vUv).rgb;
+        vec3 lin=c*c+b*b*0.9*uBloom;
+        lin*=uGain;
+        lin=aces(lin*uExposure*1.55);
+        c=sqrt(lin);
+        c=c+uLift*(1.0-c);
+        float l=dot(c,vec3(0.2126,0.7152,0.0722));
+        c=clamp(mix(vec3(l),c,uSat),0.0,1.0);
         float d=distance(vUv,vec2(0.5));
-        c*=1.0-smoothstep(0.55,0.95,d)*0.32;
+        c*=1.0-smoothstep(0.5,0.95,d)*0.38;
         gl_FragColor=vec4(c,1.0);
       }`});
   postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), compMat);
   postScene.add(postQuad);
   setupRT();
 }
+/* Farb-Grade pro Biom/Tageszeit (von atmosphere.js) */
+export function setGrade(exposure, sat, lift) {
+  if (!compMat) return;
+  compMat.uniforms.uExposure.value = exposure;
+  compMat.uniforms.uSat.value = sat;
+  if (lift) compMat.uniforms.uLift.value.copy(lift);
+}
 export function setupRT() {
   if (!renderer || !blurMat) return;
   const pr = effectivePR();
   const w = Math.max(2, Math.floor(innerWidth * pr)), h = Math.max(2, Math.floor(innerHeight * pr));
   if (rtScene) rtScene.dispose(); if (rtA) rtA.dispose(); if (rtB) rtB.dispose();
-  rtScene = new THREE.WebGLRenderTarget(w, h);
+  /* HDR-Szenenpuffer: Werte > 1 (Sonne ×π auf hellem Boden) überleben bis
+     zur Filmkurve statt im 8-Bit-Puffer hart wegzuclippen. Nur HOCH/ULTRA
+     (Bandbreite!), darunter 8 Bit – LIGHT_GAIN hält das Clipping dort klein. */
+  const hdr = QUALITY[qTier].bloom && renderer.capabilities.isWebGL2 && (renderer.extensions.has('EXT_color_buffer_half_float') || renderer.extensions.has('EXT_color_buffer_float'));
+  rtScene = new THREE.WebGLRenderTarget(w, h, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType });
   rtA = new THREE.WebGLRenderTarget(w >> 2, h >> 2);
   rtB = new THREE.WebGLRenderTarget(w >> 2, h >> 2);
   blurMat.uniforms.uRes.value.set(w >> 2, h >> 2);

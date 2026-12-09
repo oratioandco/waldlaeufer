@@ -93,6 +93,14 @@ Diese Prinzipien sind das Fundament. Kein Feature darf sie verwässern.
   (updateMob/Partikel/Atmosphäre), während `updateAnims` in Echtzeit läuft →
   der eingefrorene Geist + Speedline-Overlay (#mangaImpact) ist die Zeitlupe.
   Sicherheitsnetz: `G.timeScale=1` bei Auflösung nie hängen lassen.
+- **Farb-Pipeline (AAA-Pass 2026-12):** Die Welt ist in Anzeigewerten gestaltet
+  (`ColorManagement` aus). Der Comp-Pass linearisiert, belichtet, legt ACES an und
+  wandelt zurück – ACES NIE wieder direkt auf Anzeigewerte (hob die Tiefen an →
+  milchiges Bild). Licht läuft über `LIGHT_GAIN` in `atmosphere.js` (Tag 0,62 →
+  Dämmerung 1,0); unbeleuchtete Materialien (Himmel, Gras, Silbenkarten) bleiben
+  davon unberührt, damit die Karten weiß und kontrastreich bleiben. Grade pro
+  Tageszeit über `setGrade()`. HDR-Puffer nur ab HOCH. Visueller Check:
+  `node scripts/visual-check.mjs` (Dev-Server auf Port 5191).
 
 ## Architektur-Vorschlag
 

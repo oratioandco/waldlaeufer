@@ -320,9 +320,12 @@ export function removeKingSilhouette() {
     t += dt * 2.2;
     g.scale.setScalar(Math.max(.001, 1 - t));
     g.rotation.y += dt * 6;
-    if (t >= 1) { scene.remove(g); return true; }
+    if (t >= 1) { scene.remove(g); disposeTree(g); return true; }
     return false;
   } });
+  /* Sicherheitsnetz: clearAnims() (Gebietswechsel/Sandbox) verwirft die
+     Ausblend-Anim → der König (samt Krone) bliebe sonst ewig stehen */
+  setTimeout(() => { if (g.parent) { scene.remove(g); disposeTree(g); } }, 900);
 }
 
 export function updateMob(time) {

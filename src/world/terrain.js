@@ -35,7 +35,7 @@ export const GLSL_NOISE = `
     return v;
   }`;
 
-let ground = null, groundTex = null;
+let ground = null;
 export const groundCenter = new THREE.Vector3();
 export let clearSegs = [];   // freizuhaltende Pfad-Segmente (inkl. letztem des Vorgebiets)
 export let stationsPos = []; // Lichtungs-Zentren freihalten
@@ -60,38 +60,90 @@ export function hillH(x, z) {
   return (fbm2(x * .045, z * .045) - .45) * 4.0 * mask;
 }
 
-/* Boden-Textur aus Biom-Palette (palette[0] = Grundton, Rest = Tupfer) */
-function makeGrassTex(palette) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 512;
-  const ctx = cv.getContext('2d');
-  ctx.fillStyle = palette[0]; ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 14000; i++) {
-    const x = Math.random() * 512, y = Math.random() * 512;
-    ctx.fillStyle = palette[1 + Math.floor(Math.random() * (palette.length - 1))];
-    ctx.globalAlpha = .25 + Math.random() * .5;
-    ctx.fillRect(x, y, 1.5 + Math.random() * 2.5, 1.5 + Math.random() * 2.5);
-  }
-  ctx.globalAlpha = 1;
-  const tx = new THREE.CanvasTexture(cv);
-  tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
-  return tx;
-}
 const DEFAULT_GROUND = ['#5c9c44', '#549441', '#6cae50', '#7fbe5d', '#8d9a4c'];
+
+/* BODEN (AAA-Pass 2026-12): echter Waldboden statt Farbrauschen.
+   - Detail: CC0-Foto-Textur (Poly Haven „forrest_ground_01") – nur ihre
+     HELLIGKEIT wird genutzt, die Farbe kommt aus der Biom-Palette → ein
+     Asset für alle sechs Gebiete.
+   - Makro-Flecken (Welt-Noise): Moos-/Trocken-Inseln brechen die
+     „flache Platte" auf. Alles in einem Toon-Material, keine Zusatz-Pässe.
+   Fallback: bis die Textur geladen ist (oder falls sie fehlt) rendert
+   der Shader mit neutralem Detail (Grau) – nie schwarz. */
+let groundUniforms = null;
+function neutralTex() {
+  const t = new THREE.DataTexture(new Uint8Array([110, 110, 110, 255]), 1, 1, THREE.RGBAFormat);
+  t.needsUpdate = true; return t;
+}
+function hexVec(h) { return new THREE.Color(h); }
 export function buildGround() {
-  groundTex = makeGrassTex(DEFAULT_GROUND);
   const geo = new THREE.PlaneGeometry(320, 320, 90, 90);
   geo.rotateX(-Math.PI / 2);
-  ground = new THREE.Mesh(geo, toonMat({ map: groundTex }));
+  const mat = toonMat({ color: 0xffffff });
+  groundUniforms = {
+    uDetail: { value: neutralTex() },
+    uColA: { value: hexVec(DEFAULT_GROUND[1]) },
+    uColB: { value: hexVec(DEFAULT_GROUND[3]) },
+    uColC: { value: hexVec(DEFAULT_GROUND[4]) }
+  };
+  new THREE.TextureLoader().load('/assets/textures/ground-detail.jpg', tx => {
+    tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+    tx.anisotropy = 8;
+    groundUniforms.uDetail.value = tx;
+  });
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, groundUniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGW=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vGW;
+        uniform sampler2D uDetail;uniform vec3 uColA;uniform vec3 uColB;uniform vec3 uColC;
+        /* Mittelwert der Textur-Helligkeit 0.523; tiefe Mips streuen nur ±0.01–0.016 → stark spreizen */
+        float macro(vec2 uv,float bias,float k){return clamp((dot(texture2D(uDetail,uv,bias).rgb,vec3(0.3,0.59,0.11))-0.523)*k+0.5,0.0,1.0);}`)
+      .replace('#include <map_fragment>', `
+        vec2 wp=vGW.xz;
+        /* Makro-Flecken aus tiefen Mip-Stufen der Detail-Textur: kostet
+           zwei Texture-Reads statt sechs Noise-Auswertungen (alte iPads) */
+        float m1=macro(wp*0.0071+vec2(0.31,0.57),6.0,15.0);
+        float m2=macro(wp*0.023+vec2(0.71,0.13),5.0,16.0);
+        vec3 base=mix(uColA,uColB,smoothstep(0.32,0.72,m1));
+        base=mix(base,uColC,smoothstep(0.55,0.82,m2)*0.6);
+        /* ein Detail-Read; die Makro-Flecken brechen die Kachelung auf */
+        float dl=dot(texture2D(uDetail,wp*0.19).rgb,vec3(0.3,0.59,0.11))/0.523;
+        /* Detail-Kontrast in der Ferne abflachen (Moiré/Flimmern) */
+        float far=smoothstep(18.0,70.0,length(vGW-cameraPosition));
+        dl=mix(dl,1.0,far*0.65);
+        diffuseColor.rgb*=base*clamp(0.35+dl*0.72,0.3,1.45)*mix(0.88,1.04,m1);`);
+  };
+  ground = new THREE.Mesh(geo, mat);
   ground.receiveShadow = true;
   scene.add(ground);
 }
+/* Weg/Lichtungs-Scheiben bekommen dieselbe Foto-Körnung in Weltkoordinaten
+   → Weg und Boden lesen sich als EINE Oberfläche (statt heller Decal-Fläche).
+   dark < 1 dunkelt die (sonst fast weiße) Canvas-Basis ab. */
+export function applyGroundDetail(mat, dark = .72) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uDetail = groundUniforms.uDetail;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGW=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGW;uniform sampler2D uDetail;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float pd=dot(texture2D(uDetail,vGW.xz*0.31).rgb,vec3(0.3,0.59,0.11))/0.523;
+        diffuseColor.rgb*=${dark.toFixed(3)}*clamp(0.55+pd*0.5,0.45,1.3);`);
+  };
+  mat.customProgramCacheKey = () => 'groundDetail' + dark;
+  return mat;
+}
 export function setGroundPalette(palette) {
-  if (!ground) return;
-  const old = groundTex;
-  groundTex = makeGrassTex(palette);
-  ground.material.map = groundTex;
-  ground.material.needsUpdate = true;
-  if (old) old.dispose();
+  if (!groundUniforms) return;
+  groundUniforms.uColA.value.set(palette[1]);
+  groundUniforms.uColB.value.set(palette[3]);
+  groundUniforms.uColC.value.set(palette[4]);
 }
 export function reshapeGround() {
   const geo = ground.geometry;

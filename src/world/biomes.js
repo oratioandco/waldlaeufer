@@ -42,7 +42,7 @@ export const BIOMES = [
   { /* 4 – Nebelmoor: sumpfig, dunstig, Irrlichter */
     name: 'NEBELMOOR',
     assets: { trees: ['DeadTree_1', 'PineTree_2'], bushes: ['Bush_Large', 'Grass_Large'], rocks: ['Rock_1', 'Rock_2'] },
-    grassA: [.07, .18, .09], grassB: [.20, .36, .18],
+    grassA: [.12, .26, .13], grassB: [.33, .50, .27],
     ground: ['#2e4a2c', '#2a452a', '#365434', '#3e6038', '#34502e'],
     path: 0x8a8268,
     leaf: { h: .35, hVar: .05, s: .35, l: .26 }, pine: .55, trunk: 0x4a4034,
@@ -55,7 +55,7 @@ export const BIOMES = [
   { /* 5 – Schratwald: tiefer Nadelwald, moosige Felsen */
     name: 'SCHRATWALD',
     assets: { trees: ['PineTree_1', 'PineTree_2'], bushes: ['Bush'], rocks: ['Rock_2', 'Rock_3'] },
-    grassA: [.05, .14, .07], grassB: [.15, .30, .14],
+    grassA: [.10, .21, .11], grassB: [.27, .44, .23],
     ground: ['#2c4630', '#28402c', '#324e36', '#3a5a3e', '#2e482e'],
     path: 0x9a8a72,
     leaf: { h: .38, hVar: .04, s: .45, l: .22 }, pine: .85, trunk: 0x4f3a26,

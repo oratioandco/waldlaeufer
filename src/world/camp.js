@@ -69,7 +69,7 @@ export function enterCamp() {
   addAnim({ update(dt) {
     if (!campGrp) return true;
     ft += dt;
-    fire.intensity = (2.0 + Math.sin(ft * 9) * .35 + Math.sin(ft * 23) * .2) * Math.PI;
+    fire.intensity = (2.0 + Math.sin(ft * 9) * .35 + Math.sin(ft * 23) * .2) * Math.PI * .7;
     glow.scale.setScalar(3.6 + Math.sin(ft * 7) * .5);
     return false;
   } });

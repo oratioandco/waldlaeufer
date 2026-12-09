@@ -9,11 +9,11 @@ import { pollenPts, extraDecor, setForestQuality } from '../world/vegetation.js'
 /* Breiteres Spektrum (5 Stufen): ältere iPads bekommen unten Luft,
    moderne Geräte oben Details. Der AUTO-Governor wandert frei durch. */
 export const QUALITY = [
-  { name: 'SPARSAM', prMul: .62, shadow: 0,    bloom: false, grass: 320,  extras: false, pollen: false, forestFar: false },
-  { name: 'NIEDRIG', prMul: .85, shadow: 0,    bloom: false, grass: 1000, extras: false, pollen: true,  forestFar: false },
-  { name: 'MITTEL',  prMul: 1.0, shadow: 1024, bloom: false, grass: 2800, extras: true,  pollen: true,  forestFar: true },
-  { name: 'HOCH',    prMul: 1.15, shadow: 1024, bloom: true,  grass: 5400, extras: true,  pollen: true,  forestFar: true },
-  { name: 'ULTRA',   prMul: 1.35, shadow: 2048, bloom: true,  grass: 8200, extras: true,  pollen: true,  forestFar: true }
+  { name: 'SPARSAM', prMul: .62, shadow: 0,    bloom: false, grass: 420,  extras: false, pollen: false, forestFar: false },
+  { name: 'NIEDRIG', prMul: .85, shadow: 0,    bloom: false, grass: 2000, extras: false, pollen: true,  forestFar: false },
+  { name: 'MITTEL',  prMul: 1.0, shadow: 1024, bloom: false, grass: 4600, extras: true,  pollen: true,  forestFar: true },
+  { name: 'HOCH',    prMul: 1.15, shadow: 1024, bloom: true,  grass: 7600, extras: true,  pollen: true,  forestFar: true },
+  { name: 'ULTRA',   prMul: 1.35, shadow: 2048, bloom: true,  grass: 12000, extras: true,  pollen: true,  forestFar: true }
 ];
 /* Start auf MITTEL (Index 2): sicher für die meisten Geräte, der
    Governor zieht binnen Sekunden hoch oder runter. */
