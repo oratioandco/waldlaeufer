@@ -17,7 +17,7 @@ import { burst } from '../engine/effects.js';
 import { toonMat } from '../engine/materials.js';
 
 /* Welche Tiere schon verwunschen statt als Blob erscheinen (Prototyp) */
-export const CURSED_KEYS = { horse: true, deer: true, fox: true, g_wolf: true, g_fox: true, g_stag: true };
+export const CURSED_KEYS = { horse: true, deer: true, fox: true, g_wolf: true, g_fox: true, g_stag: true, g_bear: true, g_eagle: true };
 
 export const GLSL_CURSE_NOISE = `
   float ch(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
@@ -42,6 +42,7 @@ export function makeCurseUniforms(noiseScale, minY, height) {
 
 function curseMat(src, U) {
   const m = toonMat({ color: src.color ? src.color.getHex() : 0xaaaaaa, side: THREE.DoubleSide });
+  m.vertexColors = !!src.vertexColors;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -90,7 +91,8 @@ export function shadowMaterial(U, color = 0x222222) {
 export function applyCurse(root) {
   root.updateMatrixWorld(true);
   const box = new THREE.Box3();
-  root.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); } });
+  /* nur Basis-Positionen: computeBoundingBox zählt Morph-Ziele mit (Bär/Adler) */
+  root.traverse(o => { if (o.isMesh) box.union(new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position)); });
   const size = box.getSize(new THREE.Vector3());
   const U = makeCurseUniforms(2.6 / Math.max(size.x, size.y, size.z, 1e-3), box.min.y, Math.max(size.y, 1e-3));
   root.traverse(o => {

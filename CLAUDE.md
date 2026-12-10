@@ -142,7 +142,10 @@ Dev-Server mit `--host` starten → Live-Test auf dem iPad im selben WLAN.
   Fuchs (`ENEMY_ANIMALS`), Wächter Wolf, Fuchs, Hirsch. Der König (Gebiet 6)
   ist eine prozedurale Figur (`src/creatures/king.js`, auch im Intro-Film):
   bei der Befreiung brennt der Schatten weg, darunter der gute König
-  (blaue Robe, Goldkrone, Bart). Bärin und Adler noch als Blob (Modelle fehlen). Alte Flugmodelle (Papagei, Flamingo,
+  (blaue Robe, Goldkrone, Bart). Bärin und Adler: Morph-Modelle
+  (Google Poly, CC BY 3.0 → `public/assets/CREDITS.md`), ohne Normalen/
+  Skelett → `computeVertexNormals`, `recolor`, Bodenhöhe über `basePoseBox`
+  (Box3.setFromObject zählt Morph-Ziele mit!). Keine Dornen/Augen (kein Head-Bone). Alte Flugmodelle (Papagei, Flamingo,
   Storch) nur noch für Lager/Begleiter (`enemy:false`).
 - **Intro-Film** (`src/story/intro-film.js`, einmal pro Profil): Kamera-
   fahrt, grasende Tiere, der König (prozedurale Robe im Fluch-Material)

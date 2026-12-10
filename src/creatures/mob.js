@@ -15,7 +15,7 @@ import { glowSprite, blobShadow, disposeTree } from '../engine/textures.js';
 import { GLSL_NOISE } from '../world/terrain.js';
 import { G } from '../state.js';
 import { ENEMY_ANIMALS, BOSSES } from './data.js';
-import { MODELS, loadModelOnce, pickClip } from './models.js';
+import { basePoseBox, groundModel, MODELS, loadModelOnce, pickClip } from './models.js';
 import { sndGrowl } from '../audio/sfx.js';
 import { announce } from '../ui/feedback.js';
 import { toonMat } from '../engine/materials.js';
@@ -123,7 +123,7 @@ export function spawnMob(st, isBoss) {
   lastAnimalKey = animal.key;
   const def = isBoss ? BOSSES[Math.min(G.floor - 1, BOSSES.length - 1)] : animal;
   /* Wächter-Modell schon beim Boss-Spawn vorladen → Befreiung ist sofort da */
-  if (isBoss && def.model) loadModelOnce(def.model.key, def.model.url, { toon: true });
+  if (isBoss && def.model) loadModelOnce(def.model.key, def.model.url, { toon: true, recolor: def.model.recolor });
 
   /* Prototyp A: verwunschenes Tier statt Blob, wenn Modell bereit */
   const cKey = isBoss ? (def.model && def.model.key) : animal.key;
@@ -150,10 +150,15 @@ export function spawnMob(st, isBoss) {
     if (cModel.clips.length) {
       mixer = new THREE.AnimationMixer(ms);
       mixer.clipAction(pickClip(cModel.clips, 'Idle', 'Idle_2', 'Eating')).play();
+      if (isBoss && def.model.speed) mixer.timeScale = def.model.speed; /* Bärin: schweres Pirschen statt Rennen */
     }
-    const bb = new THREE.Box3().setFromObject(ms);
+    /* Füße auf den Boden (Morph-Modelle haben den Ursprung in der Mitte),
+       Flieger schweben in fly-Höhe */
+    const fly = isBoss && def.model.fly ? def.model.fly : 0;
+    const bb = basePoseBox(ms);
+    if (Math.abs(bb.min.y) > .05 || fly) { ms.position.y = fly - bb.min.y; bb.translate(new THREE.Vector3(0, ms.position.y, 0)); }
     const sz = bb.getSize(new THREE.Vector3());
-    M.cursed = { key: cKey, ms, mixer, U, scale: cScale, thorns: [], phase2: false, lastT: 0,
+    M.cursed = { key: cKey, ms, mixer, U, scale: cScale, thorns: [], phase2: false, lastT: 0, fly,
       wisps: makeWisps(M.group, Math.max(sz.x, sz.z) * .5, sz.y, isBoss ? 30 : 20) };
   }
   /* Schattengeist-Blob (Augen zur Kamera via lookAt unten) */
@@ -299,7 +304,7 @@ function freeCursed(c, grp, shadow, boss, animal) {
       removeCurse(c.ms);
       c.ms.rotation.y = 0; /* befreit: dem Kind zugewandt */
       if (shadow) { scene.remove(shadow); disposeTree(shadow); }
-      const a = animal || { key: c.key, scale: c.scale, grounded: true, y: 0 };
+      const a = animal || { key: c.key, scale: c.scale, grounded: !c.fly, y: 0 };
       revealFreedAnimal(a, grp.position.clone(), { g: grp, mix: c.mixer, scale: c.scale });
       return true;
     }
@@ -358,6 +363,7 @@ export function revealFreedAnimal(animal, pos, existing = null) {
     ms.position.set(0, 0, 0); ms.rotation.set(0, 0, 0);
     ms.scale.setScalar(animal.scale);
     g.add(ms);
+    groundModel(ms);
   }
   let mix = existing ? existing.mix : null, fleeAct = null;
   if (model.clips.length) {
@@ -399,7 +405,7 @@ export function revealFreedAnimal(animal, pos, existing = null) {
       if (released || pt > 12) { phase = 2; pt = 0; }
     } else if (phase === 2) { /* umdrehen */
       g.rotation.y = yawFace + easeInOut(Math.min(1, pt / .5)) * Math.PI;
-      if (pt >= .5) { phase = 3; pt = 0; if (fleeAct) fleeAct(); }
+      if (pt >= .5) { phase = 3; pt = 0; if (mix) mix.timeScale = 1; if (fleeAct) fleeAct(); }
     } else { /* entkommen */
       g.position.addScaledVector(dir, dt * (grounded ? 7 : 4));
       if (!grounded) g.position.y += dt * 5;

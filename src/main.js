@@ -80,7 +80,7 @@ if (import.meta.env.DEV) {
       if (!a) {
         const b = BOSSES.find(x => x.model && x.model.key === 'g_' + key);
         if (!b) return 'unbekannt: ' + key;
-        await loadModelOnce(b.model.key, b.model.url, { toon: true });
+        await loadModelOnce(b.model.key, b.model.url, { toon: true, recolor: b.model.recolor });
         a = { key: b.model.key, scale: b.model.scale, grounded: true, y: 0 };
       } else await loadModelOnce(a.key, a.url, { toon: a.toon });
       revealFreedAnimal(a, rigFocus.clone());
@@ -138,6 +138,13 @@ if (import.meta.env.DEV) {
       const { ANIMALS } = await import('./creatures/data.js');
       const { loadModelOnce } = await import('./creatures/models.js');
       if (which === 'king') { G.floor = 6; this._spawn(spawnMob, true); return 'cursed king'; }
+      const bm = /^boss(\d)$/.exec(which);
+      if (bm) {
+        G.floor = +bm[1];
+        const { BOSSES } = await import('./creatures/data.js');
+        const md = BOSSES[G.floor - 1].model; await loadModelOnce(md.key, md.url, { toon: true, recolor: md.recolor });
+        this._spawn(spawnMob, true); return which;
+      }
       const isBoss = which === 'boss';
       if (!isBoss) {
         const a = ANIMALS.find(x => x.key === which); await loadModelOnce(a.key, a.url, { toon: a.toon });

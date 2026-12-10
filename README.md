@@ -96,3 +96,7 @@ Die vollständigen Design- und Lerntherapie-Prinzipien (Silbensynthese,
 Leitner-Engine, Mastery-Gating, bekannte technische Fallstricke, Roadmap)
 stehen in [CLAUDE.md](CLAUDE.md). Die Wortlisten der Lern-Engine liegen in
 `src/learning/words.json` und sind austauschbar.
+
+## Asset-Nachweise
+
+Modelle und Texturen stammen überwiegend aus CC0-Quellen (Quaternius, Poly Haven). Bär und Adler: „Running Black Bear“ und „Flying Eagle“ vom Google Data Arts Team, CC BY 3.0, für das Spiel umgefärbt. Vollständige Liste: [`public/assets/CREDITS.md`](public/assets/CREDITS.md).

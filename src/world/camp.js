@@ -11,7 +11,7 @@ import { addAnim, easeOut } from '../engine/anims.js';
 import { glowSprite } from '../engine/textures.js';
 import { G } from '../state.js';
 import { ANIMALS, BOSSES } from '../creatures/data.js';
-import { loadModelOnce, pickClip } from '../creatures/models.js';
+import { loadModelOnce, pickClip, groundModel } from '../creatures/models.js';
 import { BOSS_DEFEAT, COMPANION_CHEER } from '../story/content.js';
 import { CAMP_SWAP, CAMP_REST } from '../learning/speech-lines.js';
 import { renderHearts } from '../ui/hud.js';
@@ -104,7 +104,7 @@ export function enterCamp() {
     const p = center.clone().add(new THREE.Vector3(Math.cos(a) * 6.5, 0, -Math.abs(Math.sin(a)) * 6.5));
     const say = { voice: 'boss', text: BOSS_DEFEAT[BOSSES.indexOf(b)] };
     if (b.model) {
-      loadModelOnce(b.model.key, b.model.url, { toon: true }).then(model => {
+      loadModelOnce(b.model.key, b.model.url, { toon: true, recolor: b.model.recolor }).then(model => {
         if (!model || !campGrp) return;
         const holder = new THREE.Group();
         const ms = model.scene;
@@ -112,6 +112,7 @@ export function enterCamp() {
         ms.scale.setScalar(b.model.scale);
         holder.add(ms);
         holder.position.set(p.x, 0, p.z);
+        groundModel(ms, b.model.fly ? .9 : 0); /* Morph-Modelle: Ursprung in der Mitte */
         /* Blick zum Feuer */
         holder.rotation.y = Math.atan2(center.x - p.x, center.z - p.z);
         holder.userData.campSay = say;
@@ -121,6 +122,7 @@ export function enterCamp() {
         if (model.clips.length) {
           const mix = new THREE.AnimationMixer(ms);
           mix.clipAction(pickClip(model.clips, 'Idle', 'Idle_2', 'Eating')).play();
+          if (b.model.speed) mix.timeScale = b.model.speed * .6;
           campMixers.push(mix);
         }
       });
