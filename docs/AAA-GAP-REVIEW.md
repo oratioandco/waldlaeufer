@@ -115,6 +115,26 @@ switching. Matters for the screenshot audit loop.
 - Perf (Mac, uncapped, same session): MITTEL 122 → 115 fps (+0.5 ms/frame). Grass cost is negligible.
 - `scripts/visual-check.mjs` for the audit loop.
 
+**Waves 2–4 done (2026-12-10)**, stills: `docs/screenshots/aaa-wellen-2-4.jpg`
+- 3.1–3.4 (before): cursed animals instead of blobs; all six guardians are real models, King is a procedural figure.
+- 4.1 Wand hand (`src/engine/wand.js`), hangs on the camera; syllable card flies into the tip, flick on cast,
+  spell starts at the tip. Cards always draw over the wand (reading face never covered).
+- 4.2 Cards as carved wood tablets with back slab; reading face stays cream, Verdana, hair spaces (invariant 1).
+- 4.3 Hit-stop ~70 ms (`G.timeScale`), FOV punch (`camPunch`), spirit recoil; 3.3 liberation dolly (`camDolly`).
+- 1.5 4× MSAA on the scene RT from MITTEL (WebGL2); 1.6 screen-space god rays in the comp pass from HOCH.
+- 2.3 Leaf wind in the vertex shader (shared `windTime`), contact blobs under trees/bushes (1.4 light).
+- 2.4 Sky shader: narrow horizon band, fbm clouds, sun disc and halo, stars at dusk; fog shifted towards sky blue.
+- 2.5 One landmark per area on the horizon in the direction of the guardian (`src/world/scenery.js`); castle on the title.
+- 2.6 Bird flocks, butterflies in day biomes.
+- 5.1/5.2 Camp: real species models (birds on perches), six guardian plinths (empty ones glow), the Good King,
+  tents, logs, pot with smoke, lanterns; layout relative to the camera.
+- 6.1 Title flight towards the castle, card docked low, gold logo. 6.2 SVG icon set + wood/gold frames (`src/ui/icons.js`).
+  6.3 Portrait rule: camera looks lower in adventure, cards lower third. 6.4 Splash with progress.
+- Perf (Mac, DPR 2, uncapped): MITTEL 79 → 73 fps, HOCH 53 → 48 fps (MSAA is most of it). AUTO governor unchanged.
+
+**Still open:** 1.2 IBL/PMREM and a real AO pass (skipped: cost on old iPads), 2.1 KTX2 ground set, 5.3 cosmetics
+stand, section 7 (engagement) apart from 7.1, narrator greeting on the title (needs a new voice line).
+
 **Not in Wave 1:** 3.1 shadow spirit. A smoke/silhouette version was built and reverted on request in
 June (`8e3e119`, "neuer Ansatz später"); needs Tobias's direction first. 1.3 fog/sky horizon band still pale.
 

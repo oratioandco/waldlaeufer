@@ -18,7 +18,7 @@ await p.goto('http://localhost:5191/', { waitUntil: 'networkidle0', timeout: 900
 await ev(() => document.getElementById('startBtn').dispatchEvent(new Event('pointerdown'))); await w(200);
 await ev(() => { document.getElementById('newName').value = 'T'; document.getElementById('startBtn').dispatchEvent(new Event('pointerdown')); });
 await w(1500);
-for (let i = 0; i < 10; i++) { await ev(() => { const s = document.getElementById('sceneSkipBtn'); if (s && !s.classList.contains('hidden')) s.click(); else document.getElementById('sceneNextBtn')?.click(); }); await w(400); }
+await w(1500); await ev(() => document.getElementById('filmSkip')?.click()); await w(1200); /* Intro-Film überspringen */
 await ev(q => document.querySelector(`.chip[data-q="${q}"]`)?.click(), process.env.TIER || '4');
 for (const f of floors) { await ev(n => window.__dbg.jumpFloor(n), f); await w(2600); await shot(`f${f}-travel`); await w(6500); await shot(`f${f}-enc`); }
 if (process.argv[3]) { await ev(() => window.__dbg.boss(2)); await w(3500); await shot('boss'); }

@@ -154,6 +154,13 @@ Dev-Server mit `--host` starten → Live-Test auf dem iPad im selben WLAN.
   (beat-Reihenfolge = Filmtakte). Danach stellt `introduceFirstFoe` das
   erste verzauberte Tier vor (`G.seenFirstFoe`, gespeichert). Modell-Instanz nie mit
   `disposeTree` zerstören (wird wiederverwendet) → `detachCursed`.
+- **AAA-Wellen 2–4 (2026-12-10, Details in `docs/AAA-GAP-REVIEW.md`):** Die Zauberstab-Hand
+  (`src/engine/wand.js`) hängt an der Kamera und ist nur während Reise und Begegnung sichtbar. Die Karten
+  liegen immer darüber, deshalb dem Stab keinen höheren `renderOrder` geben. Treffer: Hit-Stop über
+  `G.timeScale`, `camPunch`, bei der Befreiung `camDolly`. Bildausschnitt im Hochformat: `setPortraitFrame`
+  in `camera.js`. Der Himmel ist ein Shader mit Wolken und Sternen (`sky.js`). Wahrzeichen, Vögel und
+  Schmetterlinge liegen in `world/scenery.js`. Das Lager wird relativ zur Kamera aufgebaut (`at()` in
+  `camp.js`). HUD-Icons sind SVGs (`ui/icons.js`), keine Emojis.
 - Speicherstand: lokale Spieler-Profile über `src/meta/save.js`
   (localStorage, KEIN Account/Backend – Lerndaten eines Kindes bleiben
   auf dem Gerät). Gespeichert wird nach jedem Wort, jeder Station und
