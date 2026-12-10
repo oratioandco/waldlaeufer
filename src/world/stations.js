@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { scene } from '../engine/renderer.js';
 import { rigPos, rigFocus } from '../engine/camera.js';
+import { setLandmark, setButterflies } from './scenery.js';
 import { addAnim, easeInOut } from '../engine/anims.js';
 import { QUALITY, qTier, applyQuality } from '../engine/quality.js';
 import { glowSprite } from '../engine/textures.js';
@@ -200,6 +201,9 @@ export function planFloor() {
   /* Sichtkorridor: aktuelle Segmente + Stationslichtungen */
   setClearArea(newSegs, newStations.map(s => s.pos.clone()));
   G.stations = newStations;
+  /* Wahrzeichen am Horizont in Richtung des Wächters */
+  setLandmark(G.floor, newStations[newStations.length - 1].pos.clone().sub(newStations[0].from));
+  setButterflies(!biome.particle.irrlicht && !(biome.mood && biome.mood.sunMul));
 
   /* ALTES Dekor in Korridornähe entfernen (kann den Blick verstellen) */
   worldGroups.forEach(g => {

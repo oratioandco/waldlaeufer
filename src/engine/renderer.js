@@ -99,10 +99,12 @@ function setupPost() {
   compMat = new THREE.ShaderMaterial({
     uniforms: { tScene: { value: null }, tBloom: { value: null }, uBloom: { value: 1 },
       uExposure: { value: 0.74 }, uSat: { value: 1.04 },
-      uLift: { value: new THREE.Color(0, 0, 0) }, uGain: { value: new THREE.Color(1, 1, 1) } },
+      uLift: { value: new THREE.Color(0, 0, 0) }, uGain: { value: new THREE.Color(1, 1, 1) },
+      uSun: { value: new THREE.Vector2(.5, 1.2) }, uRays: { value: 0 }, uRayCol: { value: new THREE.Color(1, .9, .7) } },
     vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `varying vec2 vUv;uniform sampler2D tScene;uniform sampler2D tBloom;uniform float uBloom;
       uniform float uExposure;uniform float uSat;uniform vec3 uLift;uniform vec3 uGain;
+      uniform vec2 uSun;uniform float uRays;uniform vec3 uRayCol;
       vec3 aces(vec3 x){
         return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);
       }
@@ -113,6 +115,15 @@ function setupPost() {
         c=max(c,0.0);
         vec3 b=texture2D(tBloom,vUv).rgb;
         vec3 lin=c*c+b*b*0.9*uBloom;
+        /* Gottesstrahlen (AAA 1.6): radialer Blur der hellen Bloom-Maske
+           Richtung Sonne – Bäume schneiden Schatten-Speichen hinein.
+           10 Taps auf dem Viertel-Puffer, nur HOCH/ULTRA. */
+        if(uRays>0.001){
+          vec2 dlt=(uSun-vUv)*0.085; vec2 q=vUv; float acc=0.0; float wgt=1.0;
+          for(int i=0;i<10;i++){ q+=dlt; vec3 s=texture2D(tBloom,q).rgb; acc+=dot(s,vec3(0.33))*wgt; wgt*=0.86; }
+          float fall=1.0-smoothstep(0.0,0.95,distance(vUv,uSun));
+          lin+=uRayCol*acc*0.11*uRays*fall;
+        }
         lin*=uGain;
         lin=aces(lin*uExposure*1.55);
         c=sqrt(lin);
@@ -127,6 +138,10 @@ function setupPost() {
   postScene.add(postQuad);
   setupRT();
 }
+/* Sonne für die Strahlen: Weltposition (sky.js) + Stärke (atmosphere.js) */
+const _sv = new THREE.Vector3(); let raysK = 0;
+export function setSunWorld(p) { _sv.copy(p); }
+export function setRays(k, col) { raysK = k; if (col && compMat) compMat.uniforms.uRayCol.value.copy(col); }
 /* Farb-Grade pro Biom/Tageszeit (von atmosphere.js) */
 export function setGrade(exposure, sat, lift) {
   if (!compMat) return;
@@ -143,7 +158,11 @@ export function setupRT() {
      zur Filmkurve statt im 8-Bit-Puffer hart wegzuclippen. Nur HOCH/ULTRA
      (Bandbreite!), darunter 8 Bit – LIGHT_GAIN hält das Clipping dort klein. */
   const hdr = QUALITY[qTier].bloom && renderer.capabilities.isWebGL2 && (renderer.extensions.has('EXT_color_buffer_half_float') || renderer.extensions.has('EXT_color_buffer_float'));
-  rtScene = new THREE.WebGLRenderTarget(w, h, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType });
+  /* MSAA (AAA 1.5): die Szene läuft in ein Render-Target, das Canvas-
+     Antialiasing greift dort nicht. Ab MITTEL 4× MSAA (auf Kachel-GPUs
+     der iPads günstig), darunter ohne. */
+  const samples = renderer.capabilities.isWebGL2 && qTier >= 2 ? 4 : 0;
+  rtScene = new THREE.WebGLRenderTarget(w, h, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, samples });
   rtA = new THREE.WebGLRenderTarget(w >> 2, h >> 2);
   rtB = new THREE.WebGLRenderTarget(w >> 2, h >> 2);
   blurMat.uniforms.uRes.value.set(w >> 2, h >> 2);
@@ -164,6 +183,12 @@ export function renderFrame() {
     compMat.uniforms.tScene.value = rtScene.texture;
     compMat.uniforms.tBloom.value = rtA.texture;
     compMat.uniforms.uBloom.value = 1;
+    {
+      const v = _sv.clone().project(camera);
+      const on = v.z < 1 && Math.abs(v.x) < 1.8 && v.y > -1.2;
+      compMat.uniforms.uSun.value.set(v.x * .5 + .5, v.y * .5 + .5);
+      compMat.uniforms.uRays.value = on ? raysK : 0;
+    }
     renderer.setRenderTarget(null); renderer.render(postScene, postCam);
   } else {
     renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
@@ -171,6 +196,7 @@ export function renderFrame() {
     compMat.uniforms.tScene.value = rtScene.texture;
     compMat.uniforms.tBloom.value = rtScene.texture;
     compMat.uniforms.uBloom.value = 0;
+    compMat.uniforms.uRays.value = 0;
     renderer.setRenderTarget(null); renderer.render(postScene, postCam);
   }
 }

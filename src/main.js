@@ -8,6 +8,9 @@ import { initRenderer, renderFrame, raycaster, pointer, camera, renderer, scene 
 import { autoGovern } from './engine/quality.js';
 import { initTextures } from './engine/textures.js';
 import { updateAnims, clearAnims } from './engine/anims.js';
+import { buildWand, updateWand, setWandVisible } from './engine/wand.js';
+import { setPortraitFrame } from './engine/camera.js';
+import { updateScenery } from './world/scenery.js';
 import { initCameraInput, updateCamera, rigPos, rigFocus, camPos, camFocus } from './engine/camera.js';
 import { updateShards } from './engine/effects.js';
 import { buildGround } from './world/terrain.js';
@@ -240,6 +243,7 @@ function loop(t) {
   updateMob(time, sdt);
   if (gameStarted) updateCompanion(sdt, time);
   updateSky(dt);
+  updateScenery(sdt, time, camera, scene.fog.color);
   updateAtmosphere(sdt, time);
   updateCards(dt);
   updatePollen(time, sdt);
@@ -250,6 +254,9 @@ function loop(t) {
   birdT -= dt;
   if (birdT < 0) { birdT = 6 + Math.random() * 9; sndBird(); }
 
+  setWandVisible(gameStarted && (G.state === 'travel' || G.state === 'encounter') && !!document.getElementById('hud')?.classList.contains('on'));
+  updateWand(dt, G.state === 'travel');
+  setPortraitFrame(gameStarted && (G.state === 'travel' || G.state === 'encounter'));
   updateCamera(dt);
   renderFrame();
 }
@@ -309,6 +316,7 @@ function initThree() {
   initRenderer();
   initTextures();
   buildSky();
+  buildWand();
   buildGround();
   buildGrass();
   buildPollen();

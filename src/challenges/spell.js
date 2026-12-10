@@ -19,6 +19,7 @@ import { sndCard, sndFizzle } from '../audio/sfx.js';
 import { sayGame } from '../audio/tts.js';
 import { zauberePhrase, syllableRead } from '../learning/speech-lines.js';
 import { saveActive } from '../meta/save.js';
+import { wandGlow, wandCast, wandTipWorld } from '../engine/wand.js';
 
 export function startWordChallenge(mode) {
   if (G.sandbox) return; /* Dev-Sandbox: keine Wort-Challenge */
@@ -82,7 +83,8 @@ export function startWordChallenge(mode) {
     const r = makeCard(o.s, o.i);
     /* baseY 1.7: untere Kartenreihe bleibt über dem Silben-HUD
        und dem Vorlesen-Button am unteren Bildschirmrand */
-    r.userData.baseY = 1.7 + row * 1.45;
+    /* Hochformat: Karten tiefer (unteres Drittel), Gegner bleibt frei */
+    r.userData.baseY = (portrait ? .95 : 1.7) + row * 1.45;
     r.position.copy(base).addScaledVector(lat, off);
     r.position.y = r.userData.baseY;
   });
@@ -107,12 +109,14 @@ export function tapCard(r) {
     const slot = document.querySelector(`.wslot[data-i="${G.idx}"]`);
     if (slot) { slot.textContent = u.syl; slot.classList.remove('blank'); slot.classList.add('lit', G.idx % 2 === 0 ? 'a' : 'b'); }
     const start = r.position.clone();
-    const dest = rigPos.clone().add(new THREE.Vector3(0, -2.2, 0));
+    wandGlow();
+    /* Karte fliegt in die Stabspitze (Silbe lädt den Zauber) */
+    const dest = wandTipWorld() || rigPos.clone().add(new THREE.Vector3(0, -2.2, 0));
     let t = 0;
     addAnim({ update(dt) {
       t += dt * 2.6; const k = Math.min(1, t);
       r.position.lerpVectors(start, dest, k);
-      r.scale.setScalar(1 - k * .9);
+      r.scale.setScalar(Math.max(.02, 1 - k * .98));
       if (k >= 1) { removeCard(r); return true; } return false;
     } });
     G.idx++;
@@ -121,6 +125,7 @@ export function tapCard(r) {
       reportWord(G.word.w, G.errors === 0);
       saveActive(); /* Lernstand nach jedem Wort sichern */
       dismissCards(addAnim); /* übrige Distraktoren sanft ausblenden */
+      setTimeout(() => { wandCast(); }, 260);
       setTimeout(() => { G.mode === 'gate' ? openBridge() : castSpell(); }, 420);
     }
   } else {

@@ -1,7 +1,7 @@
 /* ---------- Kampf: Zauber abfeuern, Befreien, Gegnerzug ----------
    Fehlerfreies Lesen → KRITISCH + Combo (Belohnung statt Bestrafung). */
 import * as THREE from 'three';
-import { screenShake } from '../engine/camera.js';
+import { screenShake, camPunch, camDolly } from '../engine/camera.js';
 import { addAnim } from '../engine/anims.js';
 import { burst, shootSpell } from '../engine/effects.js';
 import { spellFx } from '../meta/cosmetics.js';
@@ -26,7 +26,22 @@ export function castSpell() {
   G.combo = crit ? G.combo + 1 : 0;
   const target = M.group.position.clone().add(new THREE.Vector3(0, M.group.userData.hoverY > 0 ? .3 : 1.4, 0));
   shootSpell(target, () => {
-    sndBoom(); screenShake(crit ? 1.4 : 1);
+    sndBoom(); screenShake(crit ? 1.4 : 1); camPunch(crit ? 1.3 : 1);
+    /* Hit-Stop: die Welt hält ~70 ms an (Gewicht), danach Rückstoß des
+       Geists vom Spieler weg und zurück. Sicherheitsnetz: timeScale 1. */
+    G.timeScale = .04;
+    setTimeout(() => { if (G.timeScale < .1) G.timeScale = 1; }, crit ? 90 : 65);
+    if (M.group) {
+      const g = M.group, back = g.position.clone().sub(rigPos).setY(0).normalize().multiplyScalar(crit ? .55 : .38);
+      const ox = g.position.x, oz = g.position.z; let rt = 0;
+      addAnim({ update(dt) {
+        rt += dt;
+        const k = rt < .09 ? rt / .09 : Math.max(0, 1 - (rt - .09) / .35);
+        if (M.group !== g) return true;
+        g.position.x = ox + back.x * k; g.position.z = oz + back.z * k;
+        return rt >= .44;
+      } });
+    }
     burst(target, crit ? 30 : 20, spellFx().burst); /* Zauber-Farbe vom Tauschplatz */
     {
       let t = 0;
@@ -74,6 +89,7 @@ export function killMob() {
   announce('BEFREIT! 🕊', 1000); /* auch Wächter werden erlöst, nie besiegt */
   /* Tier wird befreit: Verzauberung fällt ab, es fliegt davon */
   freeMobVisual();
+  camDolly(pos.clone().setY(rigPos.y * .6 + 1), wasBoss ? .34 : .26, wasBoss ? 4.5 : 3.2);
   document.getElementById('mobBar').classList.remove('on');
   screenShake(1.2);
 

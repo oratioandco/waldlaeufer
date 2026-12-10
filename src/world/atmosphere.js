@@ -7,7 +7,7 @@
    Zusatzpässe, iPad-sicher.
    ===================================================================== */
 import * as THREE from 'three';
-import { scene, sun, hemi, torch, setGrade } from '../engine/renderer.js';
+import { scene, sun, hemi, torch, setGrade, setRays } from '../engine/renderer.js';
 import { rigPos, rigFocus } from '../engine/camera.js';
 import { QUALITY, qTier } from '../engine/quality.js';
 import { glowTex, glowSprite } from '../engine/textures.js';
@@ -176,12 +176,16 @@ export function updateAtmosphere(dt, time) {
      leicht in Nebelfarbe anheben, damit Pfad & Boden lesbar bleiben */
   _lift.copy(cur.fog).multiplyScalar(.07 * dusk);
   setGrade(.74 + dusk * .42, 1.04 + dusk * .06, _lift);
+  /* Bildraum-Gottesstrahlen: tiefe Sonne (Morgen/Abend) stärker */
+  setRays((.55 + Math.max(0, 1 - cur.sunY / 40) * .7) * rage * (1 - dusk * .5), cur.sprite);
   skyMat.uniforms.uTop.value.copy(cur.top);
   skyMat.uniforms.uHor.value.copy(cur.hor);
+  skyMat.uniforms.uNight.value = Math.max(0, (dusk - .35) / .65);
   sun.color.copy(cur.sun); sun.intensity = cur.sunI * Math.PI * rage * LIGHT_GAIN;
   hemi.color.copy(cur.hemiSky); hemi.groundColor.copy(cur.hemiGr);
   hemi.intensity = cur.hemiI * Math.PI * (rage * .6 + .4) * LIGHT_GAIN;
-  scene.fog.color.copy(cur.fog);
+  /* Luftperspektive: Ferne wird bläulich statt milchig-weiß */
+  scene.fog.color.copy(cur.fog).lerp(cur.top, .16);
   scene.fog.near = cur.fogN; scene.fog.far = cur.fogF;
   scene.background.copy(cur.hor);
   /* „Unsichtbare Fackel": folgt dem Spieler, etwas nach vorn auf den Pfad

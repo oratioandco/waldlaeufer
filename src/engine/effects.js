@@ -7,6 +7,7 @@ import { rigPos } from './camera.js';
 import { addAnim } from './anims.js';
 import { sndCast } from '../audio/sfx.js';
 import { spellFx } from '../meta/cosmetics.js';
+import { wandTipWorld } from './wand.js';
 
 let shards = [];
 
@@ -33,7 +34,7 @@ export function shootSpell(target, onHit) {
   orb.add(new THREE.Mesh(new THREE.SphereGeometry(.3, 14, 12),
     new THREE.MeshBasicMaterial({ color: fx.orb })));
   orb.add(glowSprite(fx.glow, 2.4));
-  const start = rigPos.clone().add(new THREE.Vector3(0, -1.4, 0));
+  const start = wandTipWorld() || rigPos.clone().add(new THREE.Vector3(0, -1.4, 0));
   orb.position.copy(start); scene.add(orb);
   let t = 0, trailT = 0;
   addAnim({ update(dt) {

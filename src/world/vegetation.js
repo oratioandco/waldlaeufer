@@ -60,8 +60,33 @@ function natureMaterial(matName, biome) {
   else c = new THREE.Color(0x8a8a8a);
   if (biome.assetTint) c.multiply(new THREE.Color(biome.assetTint));
   const m = toonMat({ color: c });
+  if (matName.includes('Leaves')) addWind(m, matName.startsWith('Bush') ? .5 : 1);
   matCache.set(key, m);
   return m;
+}
+/* WIND (AAA 2.3): Laub wiegt sich im Vertex-Shader – Stamm bleibt
+   ruhig, Ausschlag wächst mit der Höhe, Phase aus der Weltposition
+   (jeder Baum eigen). Ein geteiltes uTime, keine Extra-Draw-Calls. */
+export const windTime = { value: 0 };
+function addWind(m, amt) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uWindT = windTime;
+    sh.vertexShader = 'uniform float uWindT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      {
+        vec4 wp0 = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+        wp0 = instanceMatrix * wp0;
+        #endif
+        wp0 = modelMatrix * wp0;
+        float hgt = max(0.0, transformed.y - 0.8);
+        float ph = wp0.x * 0.21 + wp0.z * 0.17;
+        float gust = 0.6 + 0.4 * sin(uWindT * 0.37 + wp0.x * 0.03);
+        float sw = (sin(uWindT * 1.3 + ph) * 0.7 + sin(uWindT * 2.9 + ph * 1.7) * 0.3) * gust;
+        transformed.x += sw * hgt * 0.035 * ${amt.toFixed(2)};
+        transformed.z += cos(uWindT * 1.1 + ph) * hgt * 0.02 * ${amt.toFixed(2)} * gust;
+      }`);
+  };
+  m.customProgramCacheKey = () => 'wind' + amt;
 }
 function natureClone(key, biome) {
   const src = NATURE[key];
@@ -143,6 +168,7 @@ export function makeTree(seed, biome = DEFAULT_BIOME) {
       const g = new THREE.Group();
       g.add(m);
       g.scale.setScalar((0.85 + hash3(seed, 12, 12) * 0.7) * familyScale(key));
+      g.add(blobShadow(3.4)); /* Kontakt-AO: Baum steht, statt zu schweben */
       return g;
     }
   }
@@ -194,6 +220,7 @@ export function makeBush(seed, biome = DEFAULT_BIOME) {
       const g = new THREE.Group();
       g.add(m);
       g.scale.setScalar((0.8 + hash3(seed, 9, 9) * 0.6) * familyScale(key));
+      g.add(blobShadow(2.4));
       return g;
     }
   }
@@ -289,6 +316,7 @@ export function setParticleStyle(p) {
   irrlichtMode = !!p.irrlicht;
 }
 export function updatePollen(time, dt) {
+  windTime.value = time;
   if (pollenGrp) { pollenGrp.position.x = camPos.x; pollenGrp.position.z = camPos.z; }
   if (pollenPts && pollenPts.visible) {
     const arr = pollenPts.geometry.attributes.position.array;
