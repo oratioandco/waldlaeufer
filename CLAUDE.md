@@ -139,8 +139,10 @@ Dev-Server mit `--host` starten → Live-Test auf dem iPad im selben WLAN.
   Wächter tragen Dornenrüstung (bricht bei 50 % und bei der Befreiung).
   Dasselbe Modell wird zum befreiten Tier (dem Spieler zugewandt, dann
   Abflug; Modell-Front ist +z). Aktiv für `CURSED_KEYS`: Gegner Pferd, Reh,
-  Fuchs (`ENEMY_ANIMALS`), Wächter Wolf, Fuchs, Hirsch. Bärin, Adler und
-  König noch als Blob (Modelle fehlen). Alte Flugmodelle (Papagei, Flamingo,
+  Fuchs (`ENEMY_ANIMALS`), Wächter Wolf, Fuchs, Hirsch. Der König (Gebiet 6)
+  ist eine prozedurale Figur (`src/creatures/king.js`, auch im Intro-Film):
+  bei der Befreiung brennt der Schatten weg, darunter der gute König
+  (blaue Robe, Goldkrone, Bart). Bärin und Adler noch als Blob (Modelle fehlen). Alte Flugmodelle (Papagei, Flamingo,
   Storch) nur noch für Lager/Begleiter (`enemy:false`).
 - **Intro-Film** (`src/story/intro-film.js`, einmal pro Profil): Kamera-
   fahrt, grasende Tiere, der König (prozedurale Robe im Fluch-Material)

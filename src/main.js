@@ -137,6 +137,7 @@ if (import.meta.env.DEV) {
       const { spawnMob } = await import('./creatures/mob.js');
       const { ANIMALS } = await import('./creatures/data.js');
       const { loadModelOnce } = await import('./creatures/models.js');
+      if (which === 'king') { G.floor = 6; this._spawn(spawnMob, true); return 'cursed king'; }
       const isBoss = which === 'boss';
       if (!isBoss) {
         const a = ANIMALS.find(x => x.key === which); await loadModelOnce(a.key, a.url, { toon: a.toon });

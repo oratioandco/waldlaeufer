@@ -20,6 +20,7 @@ import { sndGrowl } from '../audio/sfx.js';
 import { announce } from '../ui/feedback.js';
 import { toonMat } from '../engine/materials.js';
 import { burst } from '../engine/effects.js';
+import { buildKing, setKingFreed, disposeKing, KING_HEIGHT } from './king.js';
 import { CURSED_KEYS, applyCurse, removeCurse, makeWisps, buildThorns, breakThorns, disposeThorns, addCurseEyes, removeEyes } from './cursed.js';
 
 /* Größe der verwunschenen Tiere relativ zur Befreiungs-Skala */
@@ -128,6 +129,17 @@ export function spawnMob(st, isBoss) {
   const cKey = isBoss ? (def.model && def.model.key) : animal.key;
   const cModel = cKey && CURSED_KEYS[cKey] ? MODELS[cKey] : null;
   const cScale = cModel ? (isBoss ? def.model.scale * CURSED_BOSS_SIZE : animal.scale * CURSED_SIZE) : 0;
+  /* Endgegner: der Schwarze König als Figur (wie im Intro-Film) */
+  const isKing = isBoss && def.form === 'koenig';
+  if (isKing) {
+    const king = buildKing();
+    king.scale.setScalar(1.05);
+    M.group.add(king);
+    const U = king.userData.U;
+    M.mat = { uniforms: U, userData: { baseAmp: 1 } };
+    M.cursed = { key: 'king', king, ms: king, mixer: null, U, scale: 1.05, thorns: [], phase2: false, lastT: 0, t: 0,
+      wisps: king.userData.wisps };
+  }
   if (cModel) {
     const ms = cModel.scene;
     ms.position.set(0, 0, 0); ms.rotation.set(0, CURSED_YAW, 0); ms.scale.setScalar(cScale);
@@ -146,7 +158,7 @@ export function spawnMob(st, isBoss) {
   }
   /* Schattengeist-Blob (Augen zur Kamera via lookAt unten) */
   const fb = animal.fb;
-  if (!cModel) {
+  if (!cModel && !isKing) {
   const baseR = isBoss ? (def.form === 'koenig' ? 2.7 : 2.35) : 1.9;
   M.mat = blobMaterial(isBoss ? def.dark : fb.color, isBoss ? .8 : fb.amp);
   const body = new THREE.Mesh(new THREE.SphereGeometry(baseR, 48, 36), M.mat);
@@ -165,9 +177,9 @@ export function spawnMob(st, isBoss) {
     M.group.add(glint);
   });
   }
-  const hoverY = cModel ? 0 : 2.5;
+  const hoverY = cModel || isKing ? 0 : 2.5;
 
-  if (isBoss && !cModel) {
+  if (isBoss && !cModel && !isKing) {
     const aura = glowSprite(def.aura, 10); aura.material.opacity = .5;
     aura.position.y = 0;
     M.group.add(aura);
@@ -187,7 +199,7 @@ export function spawnMob(st, isBoss) {
   scene.add(M.group);
   /* Dornenrüstung bei voller Größe bauen (attach() übernimmt Weltlage),
      erst danach für die Einblend-Anim schrumpfen */
-  if (M.cursed) {
+  if (M.cursed && !M.cursed.king) {
     if (M.cursed.mixer) M.cursed.mixer.update(.01);
     if (isBoss) M.cursed.thorns = buildThorns(M.cursed.ms);
     M.cursed.eyes = addCurseEyes(M.cursed.ms, isBoss ? 0xff5fa8 : 0xc79bff);
@@ -219,6 +231,7 @@ export function spawnMob(st, isBoss) {
    nie mit disposeTree zerstören, nur Fluch-Materialien/Dornen freigeben */
 function detachCursed(c) {
   if (!c) return;
+  if (c.king) { disposeKing(c.king); return; } /* prozedural, nicht wiederverwendet */
   if (c.mixer) c.mixer.stopAllAction();
   disposeThorns(c.thorns);
   removeEyes(c.eyes || []);
@@ -265,6 +278,7 @@ export function freeMobVisual() {
 /* Befreiung des verwunschenen Tiers: der letzte Schatten brennt golden
    weg, Dornen zerspringen, dann wird DASSELBE Modell zum befreiten Tier */
 function freeCursed(c, grp, shadow, boss, animal) {
+  if (c.king) { freeKing(c, grp, shadow); return; }
   breakThorns(c.thorns, 1);
   removeEyes(c.eyes || []);
   let t = 0, burstT = 0;
@@ -287,6 +301,40 @@ function freeCursed(c, grp, shadow, boss, animal) {
       if (shadow) { scene.remove(shadow); disposeTree(shadow); }
       const a = animal || { key: c.key, scale: c.scale, grounded: true, y: 0 };
       revealFreedAnimal(a, grp.position.clone(), { g: grp, mix: c.mixer, scale: c.scale });
+      return true;
+    }
+    return false;
+  } });
+}
+
+/* Erlösung des Königs: der Schatten brennt golden weg, darunter steht der
+   gute König (blaue Robe, goldene Krone, Gesicht) – er bleibt, solange
+   gesprochen wird, und verneigt sich dann in einem Lichtregen */
+function freeKing(c, grp, shadow) {
+  const king = c.king;
+  let t = 0, burstT = 0, released = false, out = 0;
+  const start = c.U.uCurse.value;
+  const center = grp.position.clone().add(new THREE.Vector3(0, 2.6, 0));
+  releaseAnimalFn = () => { released = true; };
+  addAnim({ update(dt) {
+    t += dt; burstT += dt;
+    const k = Math.min(1, t / 1.8);
+    c.U.uCurse.value = start + (-.1 - start) * easeInOut(k);
+    c.U.uTime.value += dt;
+    c.wisps.update(dt, 1 - k);
+    setKingFreed(king, easeInOut(k));
+    if (burstT > .16 && k < 1) { burstT = 0; burst(center.clone().add(new THREE.Vector3((Math.random() - .5) * 2.6, (Math.random() - .5) * 3, (Math.random() - .5) * 1.5)), 6, [0xffd36a, 0xfff2c0, 0x8a5cff]); }
+    if (shadow) shadow.material.opacity = 1 - k;
+    if (k < 1) return false;
+    if (!released && t < 14) return false;
+    /* Abschied: Verneigung, dann in Licht auflösen */
+    out += dt;
+    king.rotation.x = Math.min(.35, out * .7);
+    grp.scale.setScalar(Math.max(.001, 1 - Math.max(0, out - .6) * 1.4));
+    if (out > .6 && Math.random() < .5) burst(center.clone(), 3, [0xffd36a, 0xfff2c0]);
+    if (out > 1.4) {
+      scene.remove(grp); disposeKing(king); disposeTree(grp);
+      if (shadow) { scene.remove(shadow); disposeTree(shadow); }
       return true;
     }
     return false;
@@ -367,13 +415,22 @@ export function updateMob(time) {
   if (c && M.group && G.mob) {
     const dt = c.lastT ? Math.min(.1, time - c.lastT) : 0; c.lastT = time;
     if (c.mixer) c.mixer.update(dt);
+    if (c.king) { /* sanftes Schweben von Robe und Stab-Licht */
+      c.t += dt;
+      c.king.position.y = Math.sin(c.t * 1.3) * .08;
+      c.king.userData.orb.material.opacity = .7 + Math.sin(c.t * 5) * .25;
+      c.king.userData.staff.rotation.z = Math.sin(c.t * .9) * .05;
+    }
     /* Fluch folgt dem Fortschritt: jedes Wort brennt sichtbar Schatten weg;
        ein Rest bleibt bis zur Befreiung */
     const ratio = Math.max(0, G.mob.hp / G.mob.max);
     const tgt = .32 + ratio * .72; /* Noise-Spanne ~.25–.95: voll = ganz Schatten, 0 HP = Rest bleibt */
     c.U.uCurse.value += (tgt - c.U.uCurse.value) * Math.min(1, dt * 2.2);
     c.wisps.update(dt, .4 + ratio * .6);
-    if (G.mob.boss && !c.phase2 && ratio < .5) { c.phase2 = true; breakThorns(c.thorns, .5); }
+    if (G.mob.boss && !c.phase2 && ratio < .5) {
+      c.phase2 = true; breakThorns(c.thorns, .5);
+      if (c.king) burst(M.group.position.clone().add(new THREE.Vector3(0, 4.6, 0)), 18, [0x8a5cff, 0xffd36a, 0x2a1640]);
+    }
     return;
   }
   if (M.group && G.mob) {
