@@ -197,12 +197,12 @@ if (import.meta.env.DEV) {
       return 'unfreeze';
     },
     /* Lager-Sichtung mit allen Wächtern (ruhige Sandbox-Lichtung) */
-    async camp() {
+    async camp(n = 6, species) {
       await this._sandbox([0, 3.7, 12], [0, 1.4, 0]);
       const dummy = rigPos.clone(); dummy.set(0, 0, 0);
       G.stations = [{ pos: dummy }]; /* Dummy-Boss-Lichtung als Lager-Zentrum */
-      G.trophies = ['🐺', '🐻', '🦊', '🦅', '🦌', '👑'];
-      G.freedSpecies = { parrot: 1, flamingo: 1, stork: 1, horse: 1 };
+      G.trophies = ['🐺', '🐻', '🦊', '🦅', '🦌', '👑'].slice(0, n);
+      G.freedSpecies = species || { parrot: 1, flamingo: 1, stork: 1, horse: 1 };
       const { enterCamp } = await import('./world/camp.js');
       enterCamp();
       return 'ok';
