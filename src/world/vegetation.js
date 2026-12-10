@@ -31,14 +31,16 @@ function familyScale(key) {
   if (key.includes('Dead')) return NATURE_SCALE.Dead;
   return NATURE_SCALE.Tree;
 }
-export function loadNature() {
+export function loadNature(onStep) {
   const loader = new GLTFLoader();
+  let done = 0;
+  const step = () => { done++; onStep && onStep(done / NATURE_KEYS.length); };
   return Promise.all(NATURE_KEYS.map(k => new Promise(res => {
     loader.load(`/assets/models/nature/${k}.glb`, g => {
       g.scene.traverse(o => { if (o.isMesh) o.castShadow = true; });
       NATURE[k] = g.scene;
-      res();
-    }, undefined, () => res()); /* Fehler → prozeduraler Fallback bleibt */
+      step(); res();
+    }, undefined, () => { step(); res(); }); /* Fehler → prozeduraler Fallback bleibt */
   })));
 }
 /* Die GLBs kommen ohne Texturen, aber mit sprechenden Material-Namen

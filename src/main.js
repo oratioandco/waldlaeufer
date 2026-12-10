@@ -4,13 +4,15 @@
    auf Vite + ES-Module. Therapie-Invarianten siehe CLAUDE.md.
    ===================================================================== */
 import './ui/style.css';
+import * as THREE from 'three';
 import { initRenderer, renderFrame, raycaster, pointer, camera, renderer, scene } from './engine/renderer.js';
 import { autoGovern } from './engine/quality.js';
 import { initTextures } from './engine/textures.js';
 import { updateAnims, clearAnims } from './engine/anims.js';
 import { buildWand, updateWand, setWandVisible } from './engine/wand.js';
 import { setPortraitFrame } from './engine/camera.js';
-import { updateScenery } from './world/scenery.js';
+import { updateScenery, setLandmark } from './world/scenery.js';
+import { installHudIcons } from './ui/icons.js';
 import { initCameraInput, updateCamera, rigPos, rigFocus, camPos, camFocus } from './engine/camera.js';
 import { updateShards } from './engine/effects.js';
 import { buildGround } from './world/terrain.js';
@@ -229,8 +231,11 @@ function loop(t) {
 
   /* Startbildschirm: die Welt treibt sanft hinter der Startkarte */
   if (!gameStarted) {
-    rigPos.set(Math.sin(time * .07) * 2.5, 3.6 + Math.sin(time * .11) * .15, 13 + Math.sin(time * .045) * 1.5);
-    rigFocus.set(0, 2.2, 0);
+    /* Titel-Flug (AAA 6.1): langsames Gleiten über die Lichtung, der Blick
+       schwenkt zur Burg am Horizont und zurück */
+    const sw = Math.sin(time * .045);
+    rigPos.set(sw * 6, 4.4 + Math.sin(time * .09) * .5, 16 - (Math.sin(time * .03) * .5 + .5) * 7);
+    rigFocus.set(sw * 2.5, 3.2 + Math.sin(time * .06) * .4, -12);
   }
 
   /* Zeitlupe für den Manga-Einschlag: die UMGEBUNG (Mob-Schweben, Partikel,
@@ -332,8 +337,18 @@ loadVoiceManifest();
 loadSfx();
 /* Lebendiger Startbildschirm: Welt sofort aufbauen, Kamera treibt.
    Natur-Assets zuerst laden, damit schon die Kulisse echt aussieht. */
+installHudIcons();
 initThree();
-loadNature().then(() => planFloor());
+/* Lade-Splash (AAA 6.4): Fortschritt der Natur-Modelle, dann weich
+   ausblenden – der Titel erscheint erst, wenn die Kulisse steht. */
+const splashBar = document.getElementById('splashBar');
+loadNature(k => { if (splashBar) splashBar.style.width = Math.round(15 + k * 80) + '%'; }).then(() => {
+  planFloor();
+  /* Titel: die Burg des Königs steht am Horizont, dorthin geht die Reise */
+  if (!gameStarted) setLandmark(6, new THREE.Vector3(0, 0, -1));
+  if (splashBar) splashBar.style.width = '100%';
+  setTimeout(() => document.getElementById('splash')?.classList.add('done'), 350);
+});
 /* Titelsong + gesprochene Begrüßung ab der ersten Berührung des
    Startbildschirms (vorher blockiert der Browser Autoplay).
    Audio-First: niemand muss den Startbildschirm LESEN können. */
